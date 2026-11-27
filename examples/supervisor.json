@@ -1,0 +1,9 @@
+{
+  "question": "question.txt",
+  "workspace": "../demo-work",
+  "agent": ["python3", "../examples/demo.py"],
+  "verify": ["python3", "../examples/check_squares.py"],
+  "max_rounds": 2,
+  "seconds": 30,
+  "interval_seconds": 1
+}

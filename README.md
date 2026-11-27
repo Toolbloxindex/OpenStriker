@@ -30,3 +30,13 @@ Use `continue` for another experiment, `candidate` for a result ready to check, 
 The runner trusts your adapter and runs it with your operating-system permissions. Configure its sandbox, network access and spending limits separately. For a claimed proof, independently replay the evidence and check the original statement and prior work before publication. This runner does not certify or publish results.
 
 Released under the [MIT License](LICENSE).
+
+## Unattended operation
+
+Run `python3 supervisor.py examples/supervisor.json` from the checkout. The example runs offline, resumes completed rounds, and runs a separate checker on the final square table. Run the same command after a restart to resume. Only one supervisor can own a workspace. Use one entry point per workspace.
+
+Copy the JSON to configure your own job. Question and workspace paths resolve relative to the configuration file. Agent, admission and verifier commands run inside the workspace. Use absolute executable or script paths when moving the example. Keep trusted checkers and configuration outside the agent’s writable environment and independently review what the checker covers.
+
+- **Assignment and handoff** — The runner reads `assignment.txt` and inserts the question, round number and previous checkpoint. You can customize the research method there.
+- **Budget and recovery** — `max_rounds` limits completed rounds across restarts. Failed rounds retry with backoff; three consecutive failures end that supervisor invocation. The per-round timeout applies to each attempt. An optional `admit` command can check quota before each attempt: exit 0 to run, 75 to wait and recheck, or another code to stop. Set spending limits on the provider account as well.
+- **Verification and observation** — A candidate triggers the optional `verify` command. Its exit code becomes the supervisor’s exit code; its output is saved in `.research/verification.log`. Read that file and the round JSON or stderr files while work runs. Nothing is published automatically.

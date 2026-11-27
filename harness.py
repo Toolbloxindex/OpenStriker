@@ -59,15 +59,8 @@ def run(args):
             print(previous["status"], previous["handoff"])
             return
         for number in range(sequence + 1, sequence + args.rounds + 1):
-            prompt = f"""Research question: {question}
-Round {number}. Previous handoff: {previous.get('handoff', 'First round.')}
-Check prior solutions before pursuing a new route. Cite what you actually checked.
-Inspect existing artifacts before repeating work, including after a failed round.
-Run one decisive proof or falsification experiment. Preserve evidence in this workspace.
-Distinguish computations, intermediate lemmas and complete proofs. Record limitations.
-Return only one JSON object with status (continue, candidate, blocked) and handoff
-(up to 4000 characters: outcome, evidence paths, failed routes, next decisive test).
-Candidate means ready for independent checking. Blocked means outside help is essential."""
+            prompt = Path(__file__).with_name("assignment.txt").read_text().format(
+                question=question, number=number, handoff=previous.get("handoff", "First round."))
             previous = run_round(args.agent, workspace, prompt, args.seconds,
                                  store / f"round-{number:08d}.stderr")
             pending = store / "pending.tmp"
