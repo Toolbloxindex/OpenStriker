@@ -13,6 +13,10 @@ python3 harness.py --question examples/question.txt --workspace ./demo-work \
 
 The demo needs no account or model. Round one saves ten squares. Round two checks their differences and reports a candidate. Read the evidence in `demo-work/squares.json` and the handoffs in `demo-work/.research/round-*.json`.
 
+## Follow the research
+
+Open `CURRENT.md` in the workspace for the question, latest completed round and research handoff. The runner refreshes it automatically after each checkpoint. Earlier handoffs remain in `.research/round-*.json`, and the next round receives just the latest handoff. A candidate still needs review. If the workspace already has a hand-written `CURRENT.md`, the generated view goes in `.research/CURRENT.md`.
+
 ## Run your own research
 
 1. Write the exact question and any constraints in a text file. Give each question its own workspace.

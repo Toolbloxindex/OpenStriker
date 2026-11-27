@@ -7,6 +7,8 @@ import subprocess
 import sys
 import time
 
+from current import write_current
+
 ROOT = Path(__file__).resolve().parent
 
 
@@ -35,6 +37,8 @@ def supervise(config, base):
             rounds = sorted(state.glob("round-*.json"))
             if rounds:
                 report = json.loads(rounds[-1].read_text())
+                number = int(rounds[-1].stem.split("-")[1])
+                write_current(workspace, (state / "question.txt").read_text(), number, report)
                 if report["status"] == "candidate" and "verify" in config:
                     # Recheck on restart: artifacts may have changed since the last run.
                     with (state / "verification.log").open("w") as log:

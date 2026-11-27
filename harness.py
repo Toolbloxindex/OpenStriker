@@ -9,6 +9,8 @@ import subprocess
 import sys
 import tempfile
 
+from current import write_current
+
 
 def run_round(command, workspace, prompt, seconds, errors):
     with tempfile.TemporaryFile() as output, errors.open("ab") as log:
@@ -55,6 +57,7 @@ def run(args):
         history = sorted(store.glob("round-*.json"))
         previous = json.loads(history[-1].read_text()) if history else {}
         sequence = int(history[-1].stem.split("-")[1]) if history else 0
+        write_current(workspace, question, sequence, previous)
         if previous.get("status") in ("candidate", "blocked"):
             print(previous["status"], previous["handoff"])
             return
@@ -66,6 +69,7 @@ def run(args):
             pending = store / "pending.tmp"
             pending.write_text(json.dumps(previous, ensure_ascii=False) + "\n")
             pending.replace(store / f"round-{number:08d}.json")
+            write_current(workspace, question, number, previous)
             print(f"Round {number}: {previous['status']} — {previous['handoff']}", flush=True)
             if previous["status"] != "continue":
                 break
