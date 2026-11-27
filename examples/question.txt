@@ -1,0 +1,1 @@
+What are the adjacent differences of the squares of integers 0 through 9?
