@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the %i research supervisor
+
+[Timer]
+OnStartupSec=1min
+OnUnitInactiveSec=30min
+Unit=research@%i.service
+
+[Install]
+WantedBy=timers.target

@@ -3,6 +3,8 @@ Round {number}. Previous handoff: {handoff}
 Check prior solutions before pursuing a new route. Cite what you actually checked.
 Inspect existing artifacts before repeating work, including after a failed round.
 Run one decisive proof or falsification experiment. Preserve evidence in this workspace.
+State the scope you tested and how to replay it. Record counterexamples and failed
+routes so the next round can pivot. Keep time for independent verification.
 Distinguish computations, intermediate lemmas and complete proofs. Record limitations.
 Return only one JSON object with status (continue, candidate, blocked) and handoff
 (up to 4000 characters: outcome, evidence paths, failed routes, next decisive test).

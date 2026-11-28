@@ -1,0 +1,15 @@
+{
+  "question": "prime-question.txt",
+  "workspace": "../demo-short",
+  "agent": [
+    "python3",
+    "../examples/prime_probe.py"
+  ],
+  "verify": [
+    "python3",
+    "../examples/check_factor.py"
+  ],
+  "max_rounds": 1,
+  "seconds": 15,
+  "interval_seconds": 1
+}

@@ -1,0 +1,8 @@
+[Unit]
+Description=Bounded research supervisor for %i
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/research-harness
+ExecStart=/usr/bin/python3 %h/research-harness/supervisor.py %h/.config/research-harness/%i.json
+KillMode=control-group

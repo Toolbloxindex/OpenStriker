@@ -1,0 +1,1 @@
+Does n² + n + 41 give a prime for every nonnegative integer n? Look for one counterexample.

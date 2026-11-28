@@ -1,5 +1,6 @@
 """Schedule one bounded research workspace from a trusted JSON configuration."""
 import argparse
+from datetime import datetime, timezone
 import fcntl
 import json
 from pathlib import Path
@@ -17,6 +18,14 @@ def command(config, key):
     if not isinstance(value, list) or not value or not all(isinstance(x, str) and x for x in value):
         raise ValueError(f"{key} needs an array of command arguments")
     return value
+
+
+def record_verification(state, number, status, exit_code=None):
+    receipt = {"round": number, "status": status, "exit_code": exit_code,
+               "at": datetime.now(timezone.utc).isoformat()}
+    pending = state / "verification.tmp"
+    pending.write_text(json.dumps(receipt) + "\n")
+    pending.replace(state / "verification.json")
 
 
 def supervise(config, base):
@@ -41,9 +50,17 @@ def supervise(config, base):
                 write_current(workspace, (state / "question.txt").read_text(), number, report)
                 if report["status"] == "candidate" and "verify" in config:
                     # Recheck on restart: artifacts may have changed since the last run.
-                    with (state / "verification.log").open("w") as log:
-                        result = subprocess.run(command(config, "verify"), cwd=workspace,
-                                                stdout=log, stderr=subprocess.STDOUT, timeout=seconds)
+                    checker = command(config, "verify")
+                    record_verification(state, number, "check_started")
+                    try:
+                        with (state / "verification.log").open("w") as log:
+                            result = subprocess.run(checker, cwd=workspace,
+                                                    stdout=log, stderr=subprocess.STDOUT, timeout=seconds)
+                    except (OSError, subprocess.TimeoutExpired):
+                        record_verification(state, number, "check_error")
+                        raise
+                    record_verification(state, number, "passed" if result.returncode == 0 else "failed",
+                                        result.returncode)
                     print(f"Candidate verifier exit {result.returncode}. See verification.log.")
                     return result.returncode
                 if report["status"] != "continue":
