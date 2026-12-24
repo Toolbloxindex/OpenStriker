@@ -1,0 +1,92 @@
+% =============================================================================
+% CANONICAL MONOCHROME AMSART HOUSE STYLE TEMPLATE
+% Enforced by gates/manuscript_lint.py for all standalone preprints.
+%
+% LOCKED RULES:
+%   1. Document class: \documentclass[10pt,a4paper,reqno]{amsart}
+%   2. Geometry: top=18.5mm, bottom=18.5mm, left=20mm, right=20mm
+%   3. Font: Latin Modern serif (lmodern) ONLY (no \sffamily titles/headings).
+%   4. Color: Pure black text/titles/headings + ONE single muted link color
+%      (blue!55!black). STRICTLY FORBIDDEN: custom \definecolor, colored titles,
+%      colored section headings, colored banners, titlesec, fancyhdr.
+%   5. Structure: standard amsthm (theorem, corollary, lemma, proposition,
+%      definition, remark, proof), \numberwithin{equation}{section},
+%      booktabs tables, standard numbered \begin{thebibliography}{99}.
+%   6. Zero em dashes (U+2014 or prose ---), zero internal model/lab names,
+%      never thank uninvolved authors in Acknowledgments, zero Overfull \hbox.
+% =============================================================================
+
+\documentclass[10pt,a4paper,reqno]{amsart}
+
+\usepackage[top=18.5mm,bottom=18.5mm,left=20mm,right=20mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt}
+\usepackage{amsaddr}
+\usepackage{xcolor}
+\usepackage[hyphens]{url}
+\def\UrlBreaks{\do\/\do-\do\_}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}[theorem]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[lemma]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+
+\numberwithin{equation}{section}
+
+\hypersetup{
+  pdftitle={Full Paper Title},
+  pdfauthor={Author Name},
+  pdfkeywords={keyword1, keyword2, keyword3}
+}
+
+\title[Short Running Title]{Full Paper Title}
+
+\author{Author Name}
+\address{Affiliation or Independent Researcher, City, Country\enspace\textperiodcentered\enspace ORCID: \href{https://orcid.org/0000-0000-0000-0000}{0000-0000-0000-0000}}
+\email{author@example.edu}
+
+\date{\today}
+
+\subjclass[2020]{Primary 05C15; Secondary 05C31}
+\keywords{keyword1, keyword2, keyword3}
+
+\thanks{\textit{AI-assistance and verification disclosure:} AI mathematical reasoning tools assisted with proof exploration, independent adversarial auditing, exposition, and verification scripting. Every finite algebraic and numerical certificate is checked without floating-point approximations by the bundled standalone Python script \texttt{verify\_topic.py}. Independent human specialist peer review remains pending, and the author takes full responsibility for the mathematical content.}
+
+\begin{document}
+
+\begin{abstract}
+Write a self-contained 120 to 230 word abstract with zero citations, zero undefined symbols, and zero em dashes.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+\begin{theorem}\label{thm:main}
+State the main theorem clearly with all quantifiers explicit.
+\end{theorem}
+
+\begin{proof}
+Complete proof.
+\end{proof}
+
+\begin{thebibliography}{99}
+\bibitem{Ref1} A.~Author, \emph{Title of prior work}, Journal \textbf{1} (2026), 1--10.
+\end{thebibliography}
+
+\end{document}

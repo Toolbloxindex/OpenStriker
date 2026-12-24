@@ -70,7 +70,7 @@ def run(args):
             pending.write_text(json.dumps(previous, ensure_ascii=False) + "\n")
             pending.replace(store / f"round-{number:08d}.json")
             write_current(workspace, question, number, previous)
-            print(f"Round {number}: {previous['status']} — {previous['handoff']}", flush=True)
+            print(f"Round {number}: {previous['status']} | {previous['handoff']}", flush=True)
             if previous["status"] != "continue":
                 break
 

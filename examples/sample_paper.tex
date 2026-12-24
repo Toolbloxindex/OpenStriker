@@ -1,0 +1,62 @@
+\documentclass[10pt,a4paper,reqno]{amsart}
+
+\usepackage[top=18.5mm,bottom=18.5mm,left=20mm,right=20mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt}
+\usepackage{amsaddr}
+\usepackage{xcolor}
+\usepackage[hyphens]{url}
+\def\UrlBreaks{\do\/\do-\do\_}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}[section]
+
+\numberwithin{equation}{section}
+
+\title[Consecutive Square Gaps]{Adjacent Differences of Nonnegative Integer Squares}
+
+\author{Example Author}
+\address{Department of Mathematics, Example University\enspace\textperiodcentered\enspace ORCID: \href{https://orcid.org/0000-0000-0000-0000}{0000-0000-0000-0000}}
+\email{author@example.edu}
+
+\date{24 December 2026}
+
+\subjclass[2020]{Primary 11A25; Secondary 05A19}
+\keywords{integer squares, finite differences, exact verification}
+
+\thanks{\textit{AI-assistance and verification disclosure:} AI mathematical reasoning tools assisted with exposition and verification scripting. Finite checks are executed in exact integer arithmetic by the bundled standalone Python script \texttt{sample\_exact\_verifier.py}. Independent human review remains pending, and the author takes full responsibility for the content.}
+
+\begin{document}
+
+\begin{abstract}
+We record the elementary identity expressing the adjacent difference of consecutive integer squares as an odd integer, together with a standalone zero-float exact verification script illustrating the house style and automated pre-publish linting gates of this repository. For every nonnegative integer $n$, the forward difference $(n + 1)^2 - n^2$ equals $2n + 1$.
+\end{abstract}
+
+\maketitle
+
+\section{Main identity}\label{sec:main}
+
+\begin{theorem}\label{thm:square-diff}
+For every integer $n \ge 0$, we have $(n + 1)^2 - n^2 = 2n + 1$.
+\end{theorem}
+
+\begin{proof}
+Expanding the binomial square directly gives $(n + 1)^2 - n^2 = (n^2 + 2n + 1) - n^2 = 2n + 1$, as in~\cite{HardyWright}.
+\end{proof}
+
+\begin{thebibliography}{99}
+\bibitem{HardyWright} G.~H.~Hardy and E.~M.~Wright, \emph{An Introduction to the Theory of Numbers}, 6th ed., Oxford University Press, 2008.
+\end{thebibliography}
+
+\end{document}

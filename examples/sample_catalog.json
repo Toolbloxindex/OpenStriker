@@ -1,0 +1,43 @@
+{
+  "max_highlights": 15,
+  "selected_highlights": [
+    "demo-landmark-alpha"
+  ],
+  "majors": [
+    "demo-landmark-alpha",
+    "demo-landmark-beta"
+  ],
+  "flagships": [
+    "demo-flagship-gamma",
+    "demo-old-alpha-v1"
+  ],
+  "superseded": [
+    "demo-old-alpha-v1"
+  ],
+  "entries": [
+    {
+      "slug": "demo-landmark-alpha",
+      "impact": "major",
+      "selectedHighlight": true,
+      "verification": "lean4"
+    },
+    {
+      "slug": "demo-landmark-beta",
+      "impact": "major",
+      "selectedHighlight": false,
+      "verification": "tri_family"
+    },
+    {
+      "slug": "demo-flagship-gamma",
+      "impact": "flagship",
+      "selectedHighlight": false,
+      "verification": "cross_family"
+    },
+    {
+      "slug": "demo-old-alpha-v1",
+      "impact": "flagship",
+      "selectedHighlight": false,
+      "verification": "cross_family"
+    }
+  ]
+}

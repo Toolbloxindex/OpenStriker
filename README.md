@@ -1,92 +1,114 @@
 # agentic-research-harness
 
-A small, provider-neutral runner for multi-round research. Bring a question and an agent command. Each round gets the question and the last handoff, can inspect the workspace, and leaves a checkpoint for the next round. Python 3.9+ on Linux or macOS. No Python packages required.
+An open-source, provider-neutral harness, verification gate suite, and operating manual for autonomous formal STEM research.
 
-## Try it offline
+Built and refined over December 2026 during an independent multi-agent research sprint at Delft University of Technology (TU Delft) that produced **856 published results**, **67 Major Breakthroughs**, **70 end-to-end pure-kernel Lean 4 formalizations**, a joint arXiv paper ([arXiv:2612.27195](https://arxiv.org/abs/2612.27195)), live peer-reviewed journal submissions, and 44 entries in the [Palomar Registry](https://palomar-registry.org/?q=Correia). *(Full catalog: [tomdco.com/research](https://www.tomdco.com/research) and [Toolbloxindex/solved-problems](https://github.com/Toolbloxindex/solved-problems). Independent human specialist peer review remains pending on most preprints.)*
 
-From the repository root, run:
+Python 3.9+ on Linux or macOS. **Zero third-party Python packages required.** Released under the [MIT License](LICENSE).
+
+---
+
+## Core Thesis
+
+Language models are strong at proposing proof routes and terrible at policing their own rigor, prior art, typography, and tier inflation. Every quality failure we hit disappeared only when we moved trust out of prose prompts and into **mechanical separation and exit-code-blocking gates**:
+
+1. **Two-lead separation:** Keep strategy, audits, highlight caps, and human communication isolated from the raw discovery/proving loop.
+2. **Adversarial multi-family auditing:** Never trust a single model family to both invent and referee a proof. Pair discovery with an independent **Hostile Striker** (mutation testing) and a **Cold-Start Blind Referee** (zero shared verifier code, rebuilding checks strictly from `paper.tex`).
+3. **Deterministic release gates:** Pure-kernel Lean 4 (`0 sorry`, `0 native_decide`, standard axioms only), zero-float exact Python/C certificates (`-I -B` and `-O` byte-identical under `RLIMIT_AS`), monochrome `amsart` linting, and hard-capped catalog hygiene.
+4. **Ruthless trial-and-kill:** Kill dead routes early and never publish consolation papers.
+
+```mermaid
+flowchart LR
+    P["Human Principal / Co-Lead\n(Strategy, Caps, Audits, Outreach)"] --> C["Research Coordinator\n(Scouting, Trial-and-Kill)"]
+    C --> D["Multi-Round Runner\n(harness.py / supervisor.py)"]
+    D --> S["Hostile Striker\n(Different Model Family,\nMutation Controls)"]
+    S --> B["Cold-Start Blind Referee\n(Zero Shared Code,\nClean-Room Replay)"]
+    B --> G["Blocking Gates\n(Lean 4 / Zero-Float /\nManuscript Lint / Catalog)"]
+    G --> R["Release\n(Zenodo DOI, GitHub,\nAEO llms.txt)"]
+```
+
+---
+
+## 60-Second Offline Quickstart (Zero API Keys)
+
+Run the multi-round runner, dual-lane supervisor, portfolio tracker, all deterministic gates, and the unit test suite offline right now:
 
 ```sh
+# 1. Run the multi-round bounded research runner offline
 python3 harness.py --question examples/question.txt --workspace ./demo-work \
   --rounds 2 --seconds 30 -- python3 "$PWD/examples/demo.py"
-```
 
-The demo needs no account or model. Round one saves ten squares. Round two checks their differences and reports a candidate. Read the evidence in `demo-work/squares.json` and the handoffs in `demo-work/.research/round-*.json`.
-
-## Follow the research
-
-Open `CURRENT.md` in the workspace for the question, latest completed round and research handoff. The runner refreshes it automatically after each checkpoint. Earlier handoffs remain in `.research/round-*.json`, and the next round receives just the latest handoff. A candidate still needs review. If the workspace already has a hand-written `CURRENT.md`, the generated view goes in `.research/CURRENT.md`.
-
-## Run your own research
-
-1. Write the exact question and any constraints in a text file. Give each question its own workspace.
-2. Replace the demo command after `--` with your agent or adapter. It runs inside the workspace, reads a plain-text prompt from stdin, and writes **one JSON object** to stdout. Put diagnostics on stderr. For a CLI that streams events or prints banners, have the adapter extract the final response. Use absolute paths for scripts outside the workspace.
-3. Set a round count and a per-round timeout in seconds. Rerun the same command to continue from the last completed checkpoint. A concurrent run on the same workspace is rejected. After an adapter error or timeout, inspect the round’s stderr file and any partial artifacts before retrying.
-
-Example adapter output:
-
-```json
-{"status":"continue","handoff":"Boundary cases passed. See checks.txt. Next test the recurrence at the first interior index."}
-```
-
-Use `continue` for another experiment, `candidate` for a result ready to check, and `blocked` when outside help is essential. The last two stop the run, including on relaunch. To explore a follow-up, start a new workspace and copy in the evidence you need.
-
-The runner trusts your adapter and runs it with your operating-system permissions. Configure its sandbox, network access and spending limits separately. For a claimed proof, independently replay the evidence and check the original statement and prior work before publication. This runner does not certify or publish results.
-
-Released under the [MIT License](LICENSE).
-
-## Run a deep lane and a short lane
-
-On our research desktop, Ubuntu under Windows Subsystem for Linux (WSL 2) runs two independent supervisors. The **deep lane** sticks with a proof or construction for several rounds. The **short lane** probes a different question with a smaller budget. A failed check or a blocked question in one workspace leaves the other free to progress. Each lane keeps its own question, evidence, round budget and handoff.
-
-Try the arrangement offline. From the repository root, run these in separate WSL or Linux terminals. The deep example checks a pattern in consecutive squares. The short example looks for a counterexample to a prime-producing polynomial.
-
-```sh
-python3 supervisor.py examples/supervisor.json   # deep
-python3 supervisor.py examples/short.json        # short
-```
-
-A third terminal can read both checkpoints at any time:
-
-```sh
+# 2. Run deep + short unattended lanes with independent candidate verification
+python3 supervisor.py examples/supervisor.json
+python3 supervisor.py examples/short.json
 python3 portfolio.py --deep examples/supervisor.json --short examples/short.json
+
+# 3. Run the deterministic release gates on bundled examples
+python3 gates/zero_float_audit.py --replay examples/sample_exact_verifier.py
+python3 gates/manuscript_lint.py examples/sample_paper.tex
+python3 gates/catalog_hygiene.py examples/sample_catalog.json
+
+# 4. Run the full self-test suite
+python3 -m unittest discover -s tests -v
 ```
 
-The JSON reports the latest completed round, its status and the outcome of the candidate's most recent independent check. After both demos finish, expect deep round 2 and short round 1, both candidates with a passing check. The short verifier checks that at $n=40$ the polynomial equals $41^2$. Read each workspace's `CURRENT.md` for the argument and next experiment. The report omits prompts and handoff text so a monitor can collect just the counts and outcomes. Its timestamp records when the report was read. To see whether a process is running, inspect the supervisor or its service.
+---
 
-### Schedule the primary
+## Repository Map
 
-The optional [systemd service](deploy/research@.service) and [timer](deploy/research@.timer) run each configuration independently. They assume a checkout at `~/research-harness` and trusted job configs at `~/.config/research-harness/deep.json` and `short.json`. Give each config its own workspace and use absolute paths to questions, adapters and checkers. On WSL, enable systemd and arrange for Windows to launch and keep the distribution running when unattended. Run these commands inside the primary Linux environment after preparing the configs:
+| Path | Purpose |
+|---|---|
+| `harness.py`, `supervisor.py`, `portfolio.py`, `current.py`, `assignment.txt` | Zero-dependency bounded multi-round runner, flock-locked unattended supervisor with backoff + quota-admit + independent verifier receipts, atomic `CURRENT.md` handoff view, and multi-lane status reporter. |
+| `deploy/` | `systemd` user service & timer templates (`research@.service`, `research@.timer`) for unattended deep/short lanes. |
+| `adapters/` | Provider-neutral stdin-prompt -> stdout-JSON CLI wrapper examples (Codex, Claude, Gemini) with `TMPDIR=/var/tmp` RAM-disk protection + generic `quota_guard.py` admission hook. |
+| `gates/zero_float_audit.py` | Static AST + dual-mode (`-I -B` and `-O`) `RLIMIT_AS` verifier enforcing zero float literals, zero `/` true division, zero banned float libraries, and zero bare `assert`s. |
+| `gates/lean4/` | Pure-kernel Lean 4 gate (`check_lean_project.sh` with OOM-safe `lake build -j 1`), `Audit.lean` standard-axiom template, and the `< 60`-line `STATEMENT_CHECK.template.md` human-auditable alignment card. |
+| `gates/manuscript_lint.py` + `gates/HOUSE_STYLE.tex` | Monochrome `amsart` LaTeX template + blocking linter checking typography, em dashes, internal jargon leaks, LaTeX `.log` Overfull/undefined warnings, PDF text, and the academic Acknowledgments convention. |
+| `gates/catalog_hygiene.py` | Anti-inflation catalog linter enforcing a hard Selected Highlights cap (`<= 15`), strict subset of Majors, zero superseded predecessors in top tiers, and exact schema parity. |
+| `gates/publish_zenodo.py` | Zero-dependency Zenodo REST API publisher (`--dry-run` default, `--execute` with `ZENODO_TOKEN`) enforcing `manuscript_lint.py`, reproducible tarballs (`mtime=0`), and MD5 receipts. |
+| `playbooks/` | Five field-tested operational manuals covering [Architecture](playbooks/01-architecture.md), [Hostile Refereeing](playbooks/02-hostile-refereeing.md), [Quota & Stability](playbooks/03-quota-and-stability.md), [Academic Etiquette](playbooks/04-academic-etiquette.md), and [Postmortems & Kills](playbooks/05-postmortems-and-kills.md). |
+| `prompts/` | Copy-pasteable system prompts for [Research Coordinator](prompts/research-coordinator.md), [Hostile Striker](prompts/hostile-striker.md), [Cold-Start Blind Referee](prompts/blind-referee.md), [Lean 4 Formalizer](prompts/lean4-formalizer.md), and [Paper Packager](prompts/paper-packager.md). |
+| `examples/` & `tests/` | Offline runnable demos, clean example manuscript/verifier/catalog, and `unittest` suite. |
+
+---
+
+## Real Lessons Included in `playbooks/05-postmortems-and-kills.md`
+
+We documented the exact mistakes and catches that shaped every script in this repo:
+- **Subtle verifier scaling bug caught by Striker:** Missing `* BASE` (`2^80`) on one line of a passing zero-float verifier for Erdos Problem #36; caught during hostile AST audit, patched, re-verified clean-room by a blind referee, and disclosed transparently.
+- **Prior-art kills that saved us:** Killing Metric UFLP (`< 1.488`) upon finding `arXiv:2611.35229` (`1.463`), killing Vizing (`> 3/4`) on an exact LP obstruction, and withholding Online Bin Packing against public optimization leaderboards (`1.5692`).
+- **Breakthrough tier inflation (`13 -> 40` overnight):** Solved permanently by `gates/catalog_hygiene.py` and separating discovery authority from highlight curation.
+- **Academic norms:** Why `gates/manuscript_lint.py` enforces never thanking uninvolved conjecture authors in `\section*{Acknowledgments}`, why `< 60`-line `STATEMENT_CHECK.md` cards unlock real mathematician feedback, and why we hold journal submission when original authors already have an independent paper in flight.
+- **Desktop stability:** Why `TMPDIR=/var/tmp` (escaping RAM-backed `tmpfs` `/tmp`) and `lake build -j 1` prevent silent OOM kills during long runs.
+
+---
+
+## Running Your Own Multi-Round Lanes
+
+### Single workspace (`harness.py`)
+1. Put your exact problem statement and constraints in a text file. Give each problem its own workspace.
+2. Point `--` at any executable adapter (see `adapters/`) that reads the plain-text prompt from stdin and prints **one JSON object** to stdout:
+   ```json
+   {"status": "continue", "handoff": "Boundary cases passed. See checks.txt. Next test the interior recurrence."}
+   ```
+   Use `continue` for another round, `candidate` when ready for independent checking, and `blocked` when outside help is essential.
+3. Inspect `CURRENT.md` in the workspace for the live human-readable handoff. Rerun the same command to resume from the last committed checkpoint.
+
+### Unattended deep & short lanes (`supervisor.py` + `deploy/`)
+Copy `examples/supervisor.json` and configure `question`, `workspace`, `agent`, optional `admit` (`adapters/quota_guard.py`), and `verify` (your independent checker):
 
 ```sh
 mkdir -p ~/.config/systemd/user
 cp deploy/research@.service deploy/research@.timer ~/.config/systemd/user/
 systemctl --user daemon-reload
 systemctl --user enable --now research@deep.timer research@short.timer
-systemctl --user start --no-block research@deep.service research@short.service
 ```
 
-Each timer revisits its workspace 30 minutes after its supervisor exits. A candidate gets rechecked on relaunch. A blocked or exhausted workspace stays stopped until the next invocation inspects it. To rotate a lane to a different question, let the current invocation finish and point its config to a fresh workspace. Keep the old one for replay. Set provider-wide limits or share an admission check when both lanes draw on one account.
+Check all lanes at any time with `portfolio.py`:
 
-### Reporting, backup and failover
+```sh
+python3 portfolio.py --deep examples/supervisor.json --short examples/short.json
+```
 
-| Host | Responsibility |
-| --- | --- |
-| Research desktop | Owns writable workspaces, runs both agents and their checkers, and saves round handoffs. |
-| Optional VPS | Collects status, keeps off-site recovery copies and can deliver reviewed releases using the operator's own integrations. Keep its research timers disabled while the desktop owns the work. |
-
-In our deployment the desktop sends a status sample about every five minutes and a recovery copy about every thirty. Set those intervals in your scheduler. The portable harness supplies the status command and checkpoint format. Backup transport, encryption and publication credentials belong to your deployment.
-
-For a consistent recovery copy, snapshot both workspaces at a round boundary or stop their timers and let active supervisors finish first. Include the question files, configs, adapters, trusted checkers, evidence and hidden `.research/` directories. Record the harness revision and environment needed to replay them. Transfer the snapshot privately and verify its checksum at the destination. Resume the desktop timers after a planned backup.
-
-To rehearse recovery, restore into fresh directories on the standby and run `portfolio.py` against the restored configs. Check both round numbers, then replay the candidate checkers against the restored evidence. For a real failover, confirm the old primary is offline or its supervisors and timers are stopped before enabling either lane on the replacement. Review the exact claim, prior work and replay receipt before sharing a result publicly. A passing verifier establishes only what that checker tests.
-
-## Supervisor configuration
-
-Run `python3 supervisor.py examples/supervisor.json` from the checkout. The example runs offline, resumes completed rounds, and runs a separate checker on the final square table. Run the same command after a restart to resume. Only one supervisor can own a workspace. Use one entry point per workspace.
-
-Copy the JSON to configure your own job. Question and workspace paths resolve relative to the configuration file. Agent, admission and verifier commands run inside the workspace. Use absolute executable or script paths when moving the example. Keep trusted checkers and configuration outside the agent’s writable environment and independently review what the checker covers.
-
-- **Assignment and handoff** — The runner reads `assignment.txt` and inserts the question, round number and previous checkpoint. You can customize the research method there.
-- **Budget and recovery** — `max_rounds` limits completed rounds across restarts. Failed rounds retry with backoff; three consecutive failures end that supervisor invocation. The per-round timeout applies to each attempt. An optional `admit` command can check quota before each attempt: exit 0 to run, 75 to wait and recheck, or another code to stop. Set spending limits on the provider account as well.
-- **Verification and observation** — A candidate triggers the optional `verify` command. Its exit code becomes the supervisor’s exit code; its output is saved in `.research/verification.log`. Read that file and the round JSON or stderr files while work runs. Nothing is published automatically.
+### Security & Trust Boundary
+`harness.py` and `supervisor.py` execute your configured adapters with your OS permissions. Configure sandboxing, network policies, and provider spending caps separately. Keep trusted verifiers and config files outside the agent's writable workspace, never commit credentials or API tokens, and independently verify statements and prior art before publishing any result.
