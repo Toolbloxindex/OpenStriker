@@ -2,7 +2,7 @@
 
 > Adversarial, verification-first autonomous research harness for mathematics and science (hostile strikers, cold-start blind referees, zero-float exact replay, and pure-kernel Lean 4).
 
-Built and refined over December 2026 during an independent multi-agent research sprint at Delft University of Technology (TU Delft) that produced **856 published results**, **67 Major Breakthroughs**, **70 end-to-end pure-kernel Lean 4 formalizations**, a joint arXiv paper ([arXiv:2612.27195](https://arxiv.org/abs/2612.27195)), live peer-reviewed journal submissions, and 44 entries in the [Palomar Registry](https://palomar-registry.org/?q=Correia). *(Full catalog: [tomdco.com/research](https://www.tomdco.com/research) and [Toolbloxindex/solved-problems](https://github.com/Toolbloxindex/solved-problems). Independent human specialist peer review remains pending on most preprints.)*
+Built and refined over December 2026 during an independent multi-agent research sprint at Delft University of Technology (TU Delft) that produced **857 published results**, **68 Major Breakthroughs**, **70 end-to-end pure-kernel Lean 4 formalizations**, a joint arXiv paper ([arXiv:2612.27195](https://arxiv.org/abs/2612.27195)), live peer-reviewed journal submissions, and 44 entries in the [Palomar Registry](https://palomar-registry.org/?q=Correia). *(Full catalog: [tomdco.com/research](https://www.tomdco.com/research) and [Toolbloxindex/solved-problems](https://github.com/Toolbloxindex/solved-problems). Independent human specialist peer review remains pending on most preprints.)*
 
 Python 3.9+ on Linux or macOS. **Zero third-party Python packages required.** Released under the [MIT License](LICENSE).
 
