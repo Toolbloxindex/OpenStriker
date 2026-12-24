@@ -4,23 +4,24 @@ Producing a verified proof in a local folder is only half the work. Getting real
 
 ---
 
-## 1. Objective Importance Tiers & Materiality Rubric
+## 1. Objective Impact Tiers & Materiality Rubric
 
-Never classify your own results by vibes or LLM adjectives ("groundbreaking", "revolutionary"). Use an explicit evidence-based rubric, and **when in doubt always pick the more modest tier**:
+Never classify your own results by vibes or LLM adjectives ("groundbreaking", "revolutionary"). Use the same 4-tier impact scheme enforced by `gates/catalog_hygiene.py` and `playbooks/01-architecture.md`, default every new verified release to **`Flagship`**, and **when in doubt always pick the more modest tier**:
 
 | Tier | Standard | Concrete Evidence Required |
 |---|---|---|
-| **A (Major)** | Full resolution of a recognized open problem | Settles (within its stated scope, `scope = full`, `status_before` genuinely open) a curated-list problem (Erdos, Kourovka, Open Problem Garden, IQOQI, etc.), a named conjecture, or a numbered `Conjecture` in a research paper by established authors. |
-| **B (Notable / Flagship)** | Material advance on a research-literature problem | Settles an open question in a research paper, improves a published external bound, solves an open family, or makes material partial progress on an A-level problem. **Materiality rule:** For A-level problems and famous constants (Ramsey, kissing, Hadwiger-Nelson, Grothendieck, etc.), *any* genuine improvement over the best external record counts. For minor literature bounds, require `>= 5%` numerical improvement, `>= 10%` range extension, a better asymptotic exponent/leading constant, or a qualitatively new proof method. |
-| **C (Standard / Contributing)** | Narrow or catalogue-level result | OEIS/MathOverflow notes, special cases of larger problems, small finite-range exact tables, or minor corrections. |
-| **D (Supporting / Known)** | Known math or formalization of known results | New proofs or Lean 4 formalizations of already-known theorems, degenerate cases, or results superseded before completion. |
+| **Selected Highlight** *(Hard cap: `<= 15`)* | Curated showcase subset of Major Breakthroughs | Strictly smaller than `Majors` (`len(Highlights) < len(Majors)`), zero superseded predecessors, approved only by the human Principal / Main Co-Lead (never unilaterally by the discovery loop). |
+| **Major Breakthrough** (`major`) | Non-superseded landmark advance | Settles a famous named conjecture or curated-list problem (Erdos, Kourovka, Open Problem Garden, IQOQI, etc.), breaks a multi-year open barrier, or closes a substantial share of a famous remaining gap in primary research literature. |
+| **Flagship** (`flagship`, *default for new releases*) | Strong standalone verified research paper | Settles a numbered conjecture or open question in a research paper, improves a published external bound, solves an open family, or makes material partial progress on a Major problem. **Materiality rule:** For famous constants and landmark problems (Ramsey, kissing, Hadwiger-Nelson, Grothendieck, etc.), *any* genuine improvement over the best external record qualifies. For narrower literature bounds, require `>= 5%` numerical improvement, `>= 10%` range extension, a better asymptotic exponent/leading constant, or a qualitatively new proof method. |
+| **Standard** (`standard`) | Narrower specialist contribution | Special cases of larger open problems, finite-range extensions, minor corrections, or narrower bounds that do not clear Flagship materiality. |
+| **Note** (`note`) | Catalogue-level or supporting record | OEIS/MathOverflow notes, formalizations or new proofs of already-known theorems, degenerate edge cases, or superseded historical records. |
 
 ### Two Crucial Adjustment Rules
-1. **Observed Resolution Rule:** If a problem is explicitly listed as OPEN by its source, and your verification is the *first* to prove it already follows directly from existing published theorems (with full attribution to those theorems), place it **one tier below** what an original proof would earn (`A -> B`, `B -> C`). Never hide the prior theorems, and never pretend a deduction from known results is an original new method.
+1. **Observed Resolution Rule:** If a problem is explicitly listed as OPEN by its source, and your verification is the *first* to prove it already follows directly from existing published theorems (with full attribution to those theorems), place it **one tier below** what an original proof would earn (`Major -> Flagship`, `Flagship -> Standard`). Never hide the prior theorems, and never pretend a deduction from known results is an original new method.
 2. **Honest Precedence by Verifiable Timestamps:**
    - `First known`: No earlier public solution found after thorough prior-art audit.
    - `Independent`: An earlier or concurrent external solution existed and was discovered afterward (link it transparently!).
-   - `Superseded`: A strictly earlier and stronger public result covers yours (demote out of top highlights immediately).
+   - `Superseded`: A strictly earlier and stronger public result covers yours (demote out of `Selected Highlights` and `Major Breakthroughs` immediately, enforced by `gates/catalog_hygiene.py`).
 
 ---
 
