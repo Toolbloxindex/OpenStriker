@@ -1,0 +1,225 @@
+{
+  "metadata": {
+    "sprint_window_utc": {
+      "start": "2026-11-26",
+      "end": "2026-12-24",
+      "calendar_days": 29
+    },
+    "snapshot_generated_utc": "2026-12-24T14:20:00Z",
+    "catalog_source": "https://www.tomdco.com/research-catalog.json",
+    "archive_repository": "https://github.com/Toolbloxindex/solved-problems",
+    "scanner": "gates/corpus_scanner.py",
+    "privacy_note": "All outreach and referee statistics are anonymized aggregates. Only public Zenodo, arXiv, GitHub, and Palomar identifiers are referenced."
+  },
+  "catalog": {
+    "total_results": 857,
+    "entries_with_zenodo_doi": 847,
+    "unique_zenodo_dois": 689,
+    "archive_notes_without_doi": 10,
+    "domains": {
+      "math": 741,
+      "cs": 59,
+      "physics": 38,
+      "biology": 19
+    },
+    "impact_tiers": {
+      "major": 68,
+      "flagship": 120,
+      "standard": 91,
+      "note": 578
+    },
+    "selected_highlights": {
+      "count": 15,
+      "hard_cap": 15,
+      "lean4_count": 10,
+      "cross_family_count": 5,
+      "monochrome_style_pass": 15
+    },
+    "majors_breakdown": {
+      "total": 68,
+      "with_zenodo_doi": 68,
+      "monochrome_style_pass": 68,
+      "by_domain": {
+        "math": 34,
+        "cs": 20,
+        "physics": 9,
+        "biology": 5
+      },
+      "by_verification": {
+        "cross_family": 49,
+        "lean4": 17,
+        "tri_family": 2
+      },
+      "by_outcome": {
+        "partial_progress": 53,
+        "full_resolution": 12,
+        "disproof": 3
+      },
+      "by_source": {
+        "literature": 66,
+        "arxiv": 2,
+        "mathoverflow": 0,
+        "oeis": 0
+      },
+      "by_date": {
+        "2026-12-12": 3,
+        "2026-12-15": 1,
+        "2026-12-16": 27,
+        "2026-12-17": 6,
+        "2026-12-18": 10,
+        "2026-12-19": 17,
+        "2026-12-24": 4
+      }
+    },
+    "outcomes": {
+      "partial_progress": 458,
+      "full_resolution": 204,
+      "disproof": 195
+    },
+    "verification_levels": {
+      "lean4": 547,
+      "cross_family": 296,
+      "tri_family": 14,
+      "standalone_paper_lean4_formalizations": 70
+    },
+    "sources": {
+      "mathoverflow": 428,
+      "literature": 283,
+      "arxiv": 122,
+      "oeis": 13,
+      "other": 6,
+      "erdos": 5
+    },
+    "daily_publications": {
+      "2026-11-26": 3,
+      "2026-11-27": 3,
+      "2026-11-28": 16,
+      "2026-11-29": 20,
+      "2026-11-30": 10,
+      "2026-12-03": 323,
+      "2026-12-04": 117,
+      "2026-12-05": 84,
+      "2026-12-06": 4,
+      "2026-12-07": 10,
+      "2026-12-08": 58,
+      "2026-12-09": 59,
+      "2026-12-10": 12,
+      "2026-12-11": 12,
+      "2026-12-12": 7,
+      "2026-12-15": 20,
+      "2026-12-16": 53,
+      "2026-12-17": 9,
+      "2026-12-18": 10,
+      "2026-12-19": 17,
+      "2026-12-24": 10
+    }
+  },
+  "archive_code_and_manuscripts": {
+    "research_directories": 362,
+    "multi_version_directories": 11,
+    "statement_check_cards": 58,
+    "verification_code_loc_total": 1564243,
+    "lean4": {
+      "projects_with_lean": 82,
+      "files": 1098,
+      "loc": 742487,
+      "nonblank_loc": 705391,
+      "declarations": 36839,
+      "sorry_or_native_decide_code_violations": 0,
+      "top_15_projects": [
+        {"slug": "reiner-saliola-welker-symmetrized-shuffling-commutativity", "loc": 56932, "files": 21, "declarations": 1341},
+        {"slug": "pfr-shear-polarization-bounded-torsion", "loc": 45384, "files": 17, "declarations": 1445},
+        {"slug": "poset-neighbors-above-0311", "loc": 41994, "files": 35, "declarations": 3391},
+        {"slug": "dolega-multivariate-qt-kostka", "loc": 33583, "files": 18, "declarations": 1230},
+        {"slug": "chromatic-zeros-below-367-cubic-594", "loc": 29329, "files": 37, "declarations": 1770},
+        {"slug": "behrend-fischer-gangl-gog-magog-pentagons", "loc": 21069, "files": 13, "declarations": 572},
+        {"slug": "alfran-simpson-tuffley-hypercube-edge-slide-connectivity", "loc": 21063, "files": 17, "declarations": 553},
+        {"slug": "crampe-vinet-zaimi-askey-wilson-centralizer", "loc": 19194, "files": 12, "declarations": 630},
+        {"slug": "transposition-diamond-norm-133-200", "loc": 18779, "files": 14, "declarations": 766},
+        {"slug": "woodall-strict-quarter-bound", "loc": 18488, "files": 13, "declarations": 465},
+        {"slug": "dairyko-hogben-lin-graph-entropies", "loc": 16139, "files": 15, "declarations": 351},
+        {"slug": "dadderio-riccardi-siconolfi-dyck", "loc": 14150, "files": 10, "declarations": 475},
+        {"slug": "sierksma-tverberg-4-2-planar", "loc": 14121, "files": 13, "declarations": 540},
+        {"slug": "egz-below-4-product-codes", "loc": 12674, "files": 13, "declarations": 420},
+        {"slug": "ppt2-ipt2-dim10-single-channel", "loc": 12325, "files": 69, "declarations": 824}
+      ]
+    },
+    "python": {
+      "files": 1174,
+      "loc": 764707,
+      "top_level_verify_scripts_scanned": 158,
+      "strict_zero_float_ast_pass": 48,
+      "strict_zero_float_pass_rate_pct": 30.4
+    },
+    "c_cpp": {
+      "files": 245,
+      "loc": 57049
+    },
+    "manuscripts": {
+      "tex_files": 454,
+      "pdf_files": 411,
+      "total_pdf_pages": 3458,
+      "average_pages_per_pdf": 8.4,
+      "max_pdf_pages": 34,
+      "total_pdf_mib": 113.2
+    }
+  },
+  "verdicts_and_audits": {
+    "formal_verdict_log_total": 115,
+    "passed": {
+      "total": 106,
+      "certified_pass": 81,
+      "no_gap": 24,
+      "certified_pass_after_minor_fix": 1
+    },
+    "withheld_or_killed": {
+      "total": 9,
+      "hold_prior_art": 4,
+      "withheld_no_new_universal_record": 2,
+      "withheld_no_new_record": 2,
+      "withheld_tiny_delta": 1
+    },
+    "pre_screen_saves_minimum": 10,
+    "blinded_effort_bakeoff_dec_6_7": {
+      "tasks_frozen_0444": 6,
+      "axes_scored": 5,
+      "max_score": 75,
+      "xhigh_score": 69,
+      "high_score": 64,
+      "ground_truth_hits_both": "6/6",
+      "high_quality_pts_per_weekly_quota_pt": 16.0,
+      "xhigh_quality_pts_per_weekly_quota_pt": 6.9,
+      "high_efficiency_multiplier": 2.3
+    }
+  },
+  "orchestration_and_infrastructure": {
+    "recorded_transcript_events": 32000,
+    "subagents_launched": 274,
+    "coordinator_briefings": 126,
+    "saved_audit_reports": 145,
+    "storage_hygiene_runs": 65,
+    "pruned_scratch_directories": 69,
+    "pruned_scratch_gb": 156.41,
+    "fstrim_reclaimed_bytes": 1829931364352,
+    "fstrim_reclaimed_gib": 1704.3,
+    "fstrim_reclaimed_tb_decimal": 1.83
+  },
+  "outreach_and_impact_anonymized": {
+    "paced_specialist_emails_sent": 64,
+    "papers_covered_by_paced_outreach": 65,
+    "tracked_crm_threads": 90,
+    "active_human_coauthorships": 2,
+    "public_joint_arxiv_preprints": ["arXiv:2612.27195"],
+    "independent_citations_confirmed": 2,
+    "public_citing_arxiv_preprints": ["arXiv:2612.28892"],
+    "explicit_publish_greenlights_or_lean_statement_confirmations": 4,
+    "substantive_specialist_engagements_minimum": 17,
+    "polite_acknowledgments_or_defers": 10,
+    "critical_or_negative_reactions": 1,
+    "live_peer_reviewed_journal_submissions": 5,
+    "fastest_specialist_reply_minutes": 25,
+    "arxiv_endorsements_unlocked": 1,
+    "palomar_registry_permanently_registered": 44,
+    "palomar_registry_self_withdrawn": 23
+  }
+}
