@@ -2,12 +2,25 @@
 
 > Adversarial, verification-first autonomous research harness for mathematics and science (hostile strikers, cold-start blind referees, zero-float exact replay, and pure-kernel Lean 4).
 
-Built and refined over **29 days in November-December 2026** during an independent multi-agent research sprint at Delft University of Technology (TU Delft) that produced **857 published results**, **68 Major Breakthroughs** (`15` Selected Highlights), **1,564,243 lines of verification code** including **742,487 lines of pure-kernel Lean 4 (`0 sorry`, `0 native_decide`)**, **3,458 compiled PDF pages**, a joint arXiv paper ([arXiv:2612.27195](https://arxiv.org/abs/2612.27195)), independent citations ([arXiv:2612.28892](https://arxiv.org/abs/2612.28892)+), live peer-reviewed journal submissions, and **44 entries** in the [Palomar Registry](https://palomar-registry.org/?q=Correia). *(Full catalog: [tomdco.com/research](https://www.tomdco.com/research) and [Toolbloxindex/solved-problems](https://github.com/Toolbloxindex/solved-problems). Independent human specialist peer review remains pending on most preprints.)*
+Built and refined over **29 days in November-December 2026** during an independent multi-agent research sprint at Delft University of Technology (TU Delft) that produced **857 published results**, **68 Major Breakthroughs** (`15` Selected Highlights), **1,564,243 lines of verification code** including **742,487 lines of pure-kernel Lean 4 (`0 sorry`, `0 native_decide`)**, **3,458 compiled PDF pages**, a joint arXiv paper ([arXiv:2612.27195](https://arxiv.org/abs/2612.27195)), independent citations ([arXiv:2612.28892](https://arxiv.org/abs/2612.28892)+), five active peer-reviewed journal submissions, and **44 entries** in the [Palomar Registry](https://palomar-registry.org/?q=Correia). *(Full catalog: [tomdco.com/research](https://www.tomdco.com/research) and [Toolbloxindex/solved-problems](https://github.com/Toolbloxindex/solved-problems). Independent human specialist peer review remains pending on most preprints.)*
 
 Python 3.9+ on Linux or macOS. **Zero third-party Python packages required.** Released under the [MIT License](LICENSE).
 
-- Read the full quantitative deep dive: **[December 2026 Empirical Data Report (`REPORT.md`)](REPORT.md)** and **[`data/december_2026_metrics.json`](data/december_2026_metrics.json)**
-- Read the 29-day engineering chronicle: **[How the Lab Evolved Into OpenStriker (`docs/JOURNEY.md`)](docs/JOURNEY.md)**
+- Empirical Data Audit: **[December 2026 Empirical Data Report (`REPORT.md`)](REPORT.md)** & **[`data/december_2026_metrics.json`](data/december_2026_metrics.json)**
+- Engineering Chronicle: **[The 29-Day Journey (`docs/JOURNEY.md`)](docs/JOURNEY.md)**
+
+---
+
+## Choose Your Starting Path
+
+Whether you are a working scientist tackling **one specific open problem** on your laptop or an engineer spinning up an **unattended multi-agent lab**, jump straight to your path:
+
+| Who You Are | Start Here (First 5 Minutes) |
+|---|---|
+| **A scientist / PhD student tackling ONE STEM problem** | 1. Read [Problem Selection & Scoping](playbooks/06-problem-selection-and-scoping.md) and [Exact Certificates & Lean 4 Craft](playbooks/07-exact-certificates-and-lean4-craft.md).<br>2. Scaffold your workspace: `python3 tools/init_problem.py ./my-problem --title "..." --domain physics`.<br>3. Inspect the worked primal-dual example in [`examples/worked_lp_dual_certificate/`](examples/worked_lp_dual_certificate/README.md) and run `python3 tools/preflight_release.py examples/worked_lp_dual_certificate`. |
+| **An auditor checking an existing AI-generated proof** | 1. Run `python3 prompts/prior-art-auditor.md` logic (or hand `prompts/prior-art-auditor.md` + `prompts/hostile-striker.md` + `prompts/blind-referee.md` to a *different* model family).<br>2. Freeze inputs with `tools/freeze_inputs.py`, check code with `gates/zero_float_audit.py --replay` or `gates/lean4/check_lean_project.sh`, and run `tools/preflight_release.py`. |
+| **A researcher preparing Zenodo / Palomar / arXiv / Journal release** | 1. Read [From Verified Proof to Credible Science](playbooks/08-from-proof-to-publication.md) and [Academic Etiquette](playbooks/04-academic-etiquette.md).<br>2. Use ready-made templates in [`templates/`](templates/) (`expert_outreach_email.md`, `journal_cover_letter.md`, `ai_disclosure_statement.md`) and publish reproducibly via `gates/publish_zenodo.py`. |
+| **A lab builder running unattended multi-agent research lanes** | 1. Read [Architecture](playbooks/01-architecture.md), [Hostile Refereeing](playbooks/02-hostile-refereeing.md), and [Quota & Stability](playbooks/03-quota-and-stability.md).<br>2. Benchmark your models blindly first with `tools/freeze_inputs.py` + `tools/blind_ab_judge.py`.<br>3. Deploy `supervisor.py` + `deploy/research@.{service,timer}` + `adapters/quota_guard.py` + `tools/storage_hygiene.py`. |
 
 ---
 
@@ -27,14 +40,14 @@ flowchart LR
     D --> S["Hostile Striker\n(Different Model Family,\nMutation Controls)"]
     S --> B["Cold-Start Blind Referee\n(Zero Shared Code,\nClean-Room Replay)"]
     B --> G["Blocking Gates\n(Lean 4 / Zero-Float /\nManuscript Lint / Catalog)"]
-    G --> R["Release\n(Zenodo DOI, GitHub,\nAEO llms.txt)"]
+    G --> R["Release\n(Zenodo DOI, Palomar,\narXiv, $0 Journals)"]
 ```
 
 ---
 
 ## 60-Second Offline Quickstart (Zero API Keys)
 
-Run the multi-round runner, dual-lane supervisor, portfolio tracker, all deterministic gates, and the unit test suite offline right now:
+Run the multi-round runner, dual-lane supervisor, worked exact-certificate example, negative mutation controls, unified preflight checker, and full unit test suite offline right now:
 
 ```sh
 # 1. Run the multi-round bounded research runner offline
@@ -46,10 +59,9 @@ python3 supervisor.py examples/supervisor.json
 python3 supervisor.py examples/short.json
 python3 portfolio.py --deep examples/supervisor.json --short examples/short.json
 
-# 3. Run the deterministic release gates on bundled examples
-python3 gates/zero_float_audit.py --replay examples/sample_exact_verifier.py
-python3 gates/manuscript_lint.py examples/sample_paper.tex
-python3 gates/catalog_hygiene.py examples/sample_catalog.json
+# 3. Verify the worked LP primal-dual STEM example + 6/6 negative mutation controls
+python3 tools/preflight_release.py examples/worked_lp_dual_certificate
+python3 examples/worked_lp_dual_certificate/run_mutations.py
 
 # 4. Run the full self-test suite
 python3 -m unittest discover -s tests -v
@@ -62,21 +74,18 @@ python3 -m unittest discover -s tests -v
 | Path | Purpose |
 |---|---|
 | `REPORT.md`, `docs/JOURNEY.md`, `data/december_2026_metrics.json` | Complete quantitative audit of the 29-day December 2026 sprint (`857` results, `1.56M` verification LOC, `742k` Lean 4 LOC, `115` formal verdicts, `1.83 TB` disk reclaimed), surprising empirical findings, and 6-phase engineering chronicle. |
-| `harness.py`, `supervisor.py`, `portfolio.py`, `current.py`, `assignment.txt` | Zero-dependency bounded multi-round runner, flock-locked unattended supervisor with backoff + quota-admit + independent verifier receipts, atomic `CURRENT.md` handoff view, and multi-lane status reporter. |
-| `deploy/` | `systemd` user service & timer templates (`research@.service`, `research@.timer`) for unattended deep/short lanes. |
+| `playbooks/` (`01` through `08`) | Eight field-tested manuals covering [Architecture](playbooks/01-architecture.md), [Hostile Refereeing](playbooks/02-hostile-refereeing.md), [Quota & Stability](playbooks/03-quota-and-stability.md), [Academic Etiquette](playbooks/04-academic-etiquette.md), [Postmortems & Kills](playbooks/05-postmortems-and-kills.md), [Problem Selection](playbooks/06-problem-selection-and-scoping.md), [Exact Certificates & Lean 4 Craft](playbooks/07-exact-certificates-and-lean4-craft.md), and [From Proof to Publication](playbooks/08-from-proof-to-publication.md). |
+| `prompts/` (7 role charters) | Copy-pasteable prompts for [Problem Scout](prompts/problem-scout.md), [Prior-Art Auditor](prompts/prior-art-auditor.md), [Research Coordinator](prompts/research-coordinator.md), [Hostile Striker](prompts/hostile-striker.md), [Cold-Start Blind Referee](prompts/blind-referee.md), [Lean 4 Formalizer](prompts/lean4-formalizer.md), and [Paper Packager](prompts/paper-packager.md). |
+| `templates/` | Ready-to-use [Specialist Outreach Email](templates/expert_outreach_email.md), [Journal Cover Letter](templates/journal_cover_letter.md), and [AI-Assistance Disclosures](templates/ai_disclosure_statement.md). |
+| `harness.py`, `supervisor.py`, `portfolio.py`, `current.py`, `assignment.txt`, `deploy/` | Zero-dependency bounded multi-round runner, flock-locked unattended supervisor with backoff + quota-admit + independent verifier receipts, atomic `CURRENT.md` handoff, multi-lane reporter, and `systemd` timer units. |
 | `adapters/` | Provider-neutral stdin-prompt -> stdout-JSON CLI wrapper examples (Codex, Claude, Gemini) with `TMPDIR=/var/tmp` RAM-disk protection + generic `quota_guard.py` admission hook. |
-| `gates/zero_float_audit.py` | Static AST + dual-mode (`-I -B` and `-O`) `RLIMIT_AS` verifier enforcing zero float literals, zero `/` true division, zero banned float libraries, and zero bare `assert`s. |
-| `gates/lean4/` | Pure-kernel Lean 4 gate (`check_lean_project.sh` with OOM-safe `lake build -j 1`), comment-aware `scan_lean_bans.py`, `Audit.lean` standard-axiom template, and `< 60`-line `STATEMENT_CHECK.template.md`. |
-| `gates/manuscript_lint.py`, `gates/HOUSE_STYLE.tex`, `gates/visual_pdf_gate.py` | Monochrome `amsart` LaTeX template, blocking LaTeX/log linter, and Poppler-based rendered-PDF text hygiene + key-page PNG renderer. |
-| `gates/catalog_hygiene.py`, `gates/aeo_check.py`, `gates/corpus_scanner.py`, `gates/publish_zenodo.py` | Anti-inflation catalog linter (`<= 15` Highlights), `/llms.txt` + `/research-catalog.json` AEO parity checker, reproducible archive forensic scanner, and Zenodo REST publisher (`--dry-run` default). |
-| `tools/` | Distilled operational utilities: `freeze_inputs.py` (`0444` SHA-256 input freezer for blind audits), `file_mailbox.py` (atomic `flock`-locked Markdown mailbox), and `storage_hygiene.py` (safe finished-campaign scratch pruner & `fstrim` helper). |
-| `playbooks/` | Five field-tested operational manuals covering [Architecture](playbooks/01-architecture.md), [Hostile Refereeing](playbooks/02-hostile-refereeing.md), [Quota & Stability](playbooks/03-quota-and-stability.md), [Academic Etiquette](playbooks/04-academic-etiquette.md), and [Postmortems & Kills](playbooks/05-postmortems-and-kills.md). |
-| `prompts/` | Copy-pasteable system prompts for [Research Coordinator](prompts/research-coordinator.md), [Hostile Striker](prompts/hostile-striker.md), [Cold-Start Blind Referee](prompts/blind-referee.md), [Lean 4 Formalizer](prompts/lean4-formalizer.md), and [Paper Packager](prompts/paper-packager.md). |
-| `examples/` & `tests/` | Offline runnable demos, clean example manuscript/verifier/catalog, and comprehensive `unittest` suite. |
+| `gates/` | Blocking release gates: `zero_float_audit.py`, `lean4/` (`check_lean_project.sh`, comment-aware `scan_lean_bans.py`, `Audit.lean`, `STATEMENT_CHECK.template.md`), `manuscript_lint.py` + `HOUSE_STYLE.tex`, `visual_pdf_gate.py`, `catalog_hygiene.py` (incl. case-normalized taxonomy checks), `aeo_check.py`, `corpus_scanner.py`, and `publish_zenodo.py`. |
+| `tools/` | Scientist & operator utilities: `init_problem.py`, `preflight_release.py`, `blind_ab_judge.py`, `freeze_inputs.py`, `file_mailbox.py`, and `storage_hygiene.py`. |
+| `examples/` & `tests/` | Worked LP primal-dual STEM certificate + 6/6 negative mutation suite (`examples/worked_lp_dual_certificate/`), offline runner demos, and `unittest` suite (`19` tests). |
 
 ---
 
-## Highlights From `REPORT.md` & `playbooks/05-postmortems-and-kills.md`
+## Highlights From `REPORT.md` & `playbooks/`
 
 - **Source Inversion:** MathOverflow produced `49.9%` (`428/857`) of total volume yet **`0.0%` (`0/68`)** of Major Breakthroughs; `100%` of Majors came from open-problem literature (`66`) and frontier arXiv preprints (`2`).
 - **Non-Math Leverage (`3.7x`):** Computer Science (`20`), Physics (`9`), and Biology (`5`) comprised `13.5%` of total entries yet delivered **`50.0%` (`34/68`)** of all Major Breakthroughs.
@@ -90,7 +99,7 @@ python3 -m unittest discover -s tests -v
 ## Running Your Own Multi-Round Lanes
 
 ### Single workspace (`harness.py`)
-1. Put your exact problem statement and constraints in a text file. Give each problem its own workspace.
+1. Scaffold a problem directory with `python3 tools/init_problem.py ./work/my-problem --title "..."` or write a custom `question.txt`.
 2. Point `--` at any executable adapter (see `adapters/`) that reads the plain-text prompt from stdin and prints **one JSON object** to stdout:
    ```json
    {"status": "continue", "handoff": "Boundary cases passed. See checks.txt. Next test the interior recurrence."}

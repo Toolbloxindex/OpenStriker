@@ -1,0 +1,92 @@
+\documentclass[10pt,a4paper,reqno]{amsart}
+
+\usepackage[top=18.5mm,bottom=18.5mm,left=20mm,right=20mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=3pt,parsep=0pt}
+\usepackage{amsaddr}
+\usepackage{xcolor}
+\usepackage[hyphens]{url}
+\def\UrlBreaks{\do\/\do-\do\_}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+
+\setlength{\emergencystretch}{2em}
+\raggedbottom
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}[theorem]
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[lemma]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[lemma]{Remark}
+
+\numberwithin{equation}{section}
+
+\title[Exact LP Certification on a 5-Cycle]{Exact Rational Primal-Dual Certification for Weighted Fractional Matchings on a 5-Cycle}
+\author{OpenStriker Worked Example}
+\address{OpenStriker Verification Suite}
+\email{author@example.org}
+\date{December 2026}
+
+\subjclass[2020]{Primary 05C70; Secondary 90C05}
+\keywords{linear programming duality, exact rational verification, fractional matching}
+
+\thanks{\textit{AI-assistance and verification disclosure:} This worked example accompanies OpenStriker to illustrate exact zero-float rational certification, adversarial negative mutation controls, and monochrome \texttt{amsart} typesetting.}
+
+\begin{document}
+
+\begin{abstract}
+We present a minimal, self-contained template illustrating how an optimization bound is certified strictly in exact rational arithmetic with zero floating-point operations. For the 5-cycle with edge weights $c = (7, 5, 6, 5, 8)$, explicit rational primal and dual witnesses certify the exact weighted fractional matching optimum $31/2$, accompanied by a standalone zero-float verifier and six adversarial negative mutation controls.
+\end{abstract}
+
+\maketitle
+
+\section{Main Result}\label{sec:main}
+
+Let $A \in \{0,1\}^{5 \times 5}$ be the vertex-edge incidence matrix of the 5-cycle $C_5$ with edges $(0,1),(1,2),(2,3),(3,4),(4,0)$ and edge weight vector $c = (7, 5, 6, 5, 8)^\top$. Consider the weighted fractional matching linear program
+\[
+\nu_f(C_5, c) \;=\; \max \bigl\{ c^\top x : A x \le \mathbf{1},\; x \ge 0 \bigr\}.
+\]
+
+\begin{theorem}\label{thm:c5-opt}
+With the edge weights $c = (7, 5, 6, 5, 8)^\top$, the exact weighted fractional matching value is $\nu_f(C_5, c) = 31/2$.
+\end{theorem}
+
+\begin{proof}
+Set the primal vector $x = (1/2, 1/2, 1/2, 1/2, 1/2)^\top \ge 0$. Every vertex has degree $2$, so $(A x)_i = 1 \le 1$ for all $i \in \{0,1,2,3,4\}$, establishing the lower bound
+\[
+\nu_f(C_5, c) \;\ge\; c^\top x \;=\; \frac{7 + 5 + 6 + 5 + 8}{2} \;=\; \frac{31}{2}.
+\]
+For the matching upper bound, set the dual vector $y = (11/2, 3/2, 7/2, 5/2, 5/2)^\top \ge 0$. Direct rational addition confirms $(A^\top y)_j = c_j$ on every edge:
+\[
+\frac{11}{2}+\frac{3}{2}=7,\quad
+\frac{3}{2}+\frac{7}{2}=5,\quad
+\frac{7}{2}+\frac{5}{2}=6,\quad
+\frac{5}{2}+\frac{5}{2}=5,\quad
+\frac{5}{2}+\frac{11}{2}=8.
+\]
+By weak linear programming duality, every feasible primal vector $x$ satisfies
+\[
+c^\top x \;\le\; y^\top A x \;\le\; \mathbf{1}^\top y \;=\; \frac{11 + 3 + 7 + 5 + 5}{2} \;=\; \frac{31}{2}.
+\]
+Combining both inequalities gives $\nu_f(C_5, c) = 31/2$.
+\end{proof}
+
+\section{Reproducible Zero-Float Verification}\label{sec:verify}
+
+The accompanying script \texttt{verify\_dual.py} checks all primal, dual, and strong-duality inequalities in exact \texttt{fractions.Fraction} arithmetic over \texttt{certificate.json} and passes both \texttt{zero\_float\_audit.py --replay} and six adversarial negative mutation controls in \texttt{run\_mutations.py}.
+
+\begin{thebibliography}{99}
+\bibitem{schrijver}
+A.~Schrijver, \emph{Combinatorial Optimization: Polyhedra and Efficiency}, Springer, 2003.
+\end{thebibliography}
+
+\end{document}

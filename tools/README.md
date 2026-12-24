@@ -1,9 +1,12 @@
-# Operational Utilities
+# Operational & Scientist Utilities
 
-Zero-dependency helper scripts distilled from running an unattended multi-agent research lab continuously over December 2026.
+Zero-dependency helper scripts distilled from running an autonomous multi-agent STEM research lab continuously over December 2026.
 
 | Utility | Purpose | Safety Default |
 |---|---|---|
+| `init_problem.py` | Scaffolds a verification-ready STEM problem folder (`question.txt`, `PLAN.md`, monochrome `paper.tex`, zero-float `verify_certificate.py`, `STATEMENT_CHECK.md`, `lane.json`). | Refuses to overwrite existing files unless `--force` is passed. |
+| `preflight_release.py` | One-command multi-gate release checker running `manuscript_lint.py`, `zero_float_audit.py --replay`, `scan_lean_bans.py` + `STATEMENT_CHECK.md` (`<= 60` lines), and `visual_pdf_gate.py`. | Read-only; exits non-zero if any applicable gate fails. |
+| `blind_ab_judge.py` | Randomized 5-axis blinded A/B evaluator (`prepare` / `score`) with automatic model-name/path redaction and `reveal.json` decoding for fair model or prompt bakeoffs. | `0o700` output directory; strict integer 0-5 schema validation. |
 | `freeze_inputs.py` | Copies prompts and reference papers into a read-only (`0444`) bundle with a `SHA256SUMS` manifest and verifies integrity before/after blind audits or model bakeoffs. | Non-destructive; aborts if a frozen file differs from source. |
 | `file_mailbox.py` | Atomic `fcntl.flock`-locked Markdown mailbox (`send`, `unread`, `mark-read`) for durable asynchronous handoffs between a strategic Co-Lead and an unattended Research Coordinator. | `0o700` directory, `NamedTemporaryFile` + `fsync` + atomic replace. |
 | `storage_hygiene.py` | Monitors `/tmp` vs `/var/tmp` free space and safely prunes disposable scratch folders (`.scratch`, `.work`, `work`, `scratch`, `tmp`) inside campaigns marked `status: done` or `status: stopped`. | `--dry-run` by default; never follows symlinks; supports `--protect <slug>` and optional `--execute --fstrim`. |
@@ -11,14 +14,23 @@ Zero-dependency helper scripts distilled from running an unattended multi-agent 
 ## Quick Usage
 
 ```sh
-# 1. Freeze inputs before a blind audit or model comparison
+# 1. Scaffold a new STEM problem workspace
+python3 tools/init_problem.py /tmp/demo-problem --title "Upper Bound for Problem X" --domain math
+
+# 2. Run the unified multi-gate release preflight on a paper directory
+python3 tools/preflight_release.py examples/worked_lp_dual_certificate
+
+# 3. Freeze inputs before a blind audit or model comparison
 python3 tools/freeze_inputs.py freeze --dest /tmp/frozen-task examples/question.txt examples/sample_paper.tex
 python3 tools/freeze_inputs.py verify /tmp/frozen-task
 
-# 2. Send and read an atomic mailbox note between leads
+# 4. Run a blinded randomized 5-axis A/B evaluation between two models/prompts
+python3 tools/blind_ab_judge.py --help
+
+# 5. Send and read an atomic mailbox note between leads
 python3 tools/file_mailbox.py send /tmp/demo-mailbox "Prioritize Lean 4 formalization on candidate #3."
 python3 tools/file_mailbox.py unread /tmp/demo-mailbox
 
-# 3. Preview reclaimable scratch space across finished campaigns (read-only dry-run)
+# 6. Preview reclaimable scratch space across finished campaigns (read-only dry-run)
 python3 tools/storage_hygiene.py --campaigns-dir /path/to/campaigns
 ```

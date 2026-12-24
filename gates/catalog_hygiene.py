@@ -22,6 +22,8 @@ Enforces:
 4. Zero superseded predecessors remaining inside selected_highlights or majors.
 5. Exact 1-to-1 sync between tier lists and per-entry fields ("impact", "selectedHighlight").
 6. Zero Unicode em dashes (U+2014) anywhere in catalog text.
+7. Zero case-insensitive duplicate taxonomy labels in `subject_area` or `subject`
+   (e.g., `"68 Computer Science"` vs `"68 Computer science"`).
 
 Exit status 0 if clean, 1 on any violation, 2 on missing file / malformed JSON.
 """
@@ -74,6 +76,7 @@ def lint_catalog(catalog_path: Path, *, default_cap: int = 15) -> tuple[str, lis
         errors.append(f"Superseded predecessors still in majors: {bad_maj_sup}")
 
     seen_entries: set[str] = set()
+    taxonomy_variants: dict[tuple[str, str], set[str]] = {}
     for entry in entries:
         slug = entry.get("slug")
         if not slug:
@@ -82,6 +85,12 @@ def lint_catalog(catalog_path: Path, *, default_cap: int = 15) -> tuple[str, lis
         if slug in seen_entries:
             errors.append(f"Duplicate entry slug: {slug}")
         seen_entries.add(slug)
+
+        for field in ("subject_area", "subject"):
+            val = entry.get(field)
+            if isinstance(val, str) and val.strip():
+                key = (field, val.strip().lower())
+                taxonomy_variants.setdefault(key, set()).add(val.strip())
 
         sh = entry.get("selectedHighlight")
         imp = entry.get("impact")
@@ -93,6 +102,10 @@ def lint_catalog(catalog_path: Path, *, default_cap: int = 15) -> tuple[str, lis
             errors.append(f"Entry has impact='major' for non-major slug: {slug}")
         if imp is not None and imp != "major" and slug in maj_set:
             errors.append(f"Entry has impact={imp!r} for major slug: {slug}")
+
+    for (field, _norm), variants in sorted(taxonomy_variants.items()):
+        if len(variants) > 1:
+            errors.append(f"Case-inconsistent {field} taxonomy variants: {sorted(variants)}")
 
     if "\u2014" in raw:
         errors.append(f"Unicode em dash (U+2014) found in {catalog_path.name}.")
