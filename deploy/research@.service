@@ -1,8 +1,8 @@
 [Unit]
-Description=Bounded research supervisor for %i
+Description=OpenStriker bounded research supervisor for %i
 
 [Service]
 Type=oneshot
-WorkingDirectory=%h/research-harness
-ExecStart=/usr/bin/python3 %h/research-harness/supervisor.py %h/.config/research-harness/%i.json
+WorkingDirectory=%h/OpenStriker
+ExecStart=/usr/bin/python3 %h/OpenStriker/supervisor.py %h/.config/openstriker/%i.json
 KillMode=control-group

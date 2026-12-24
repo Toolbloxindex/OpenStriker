@@ -1,6 +1,6 @@
-# agentic-research-harness
+# OpenStriker
 
-An open-source, provider-neutral harness, verification gate suite, and operating manual for autonomous formal STEM research.
+> Adversarial, verification-first autonomous research harness for mathematics and science (hostile strikers, cold-start blind referees, zero-float exact replay, and pure-kernel Lean 4).
 
 Built and refined over December 2026 during an independent multi-agent research sprint at Delft University of Technology (TU Delft) that produced **856 published results**, **67 Major Breakthroughs**, **70 end-to-end pure-kernel Lean 4 formalizations**, a joint arXiv paper ([arXiv:2612.27195](https://arxiv.org/abs/2612.27195)), live peer-reviewed journal submissions, and 44 entries in the [Palomar Registry](https://palomar-registry.org/?q=Correia). *(Full catalog: [tomdco.com/research](https://www.tomdco.com/research) and [Toolbloxindex/solved-problems](https://github.com/Toolbloxindex/solved-problems). Independent human specialist peer review remains pending on most preprints.)*
 
@@ -111,4 +111,4 @@ python3 portfolio.py --deep examples/supervisor.json --short examples/short.json
 ```
 
 ### Security & Trust Boundary
-`harness.py` and `supervisor.py` execute your configured adapters with your OS permissions. Configure sandboxing, network policies, and provider spending caps separately. Keep trusted verifiers and config files outside the agent's writable workspace, never commit credentials or API tokens, and independently verify statements and prior art before publishing any result.
+OpenStriker (`harness.py` and `supervisor.py`) executes your configured adapters with your OS permissions. Configure sandboxing, network policies, and provider spending caps separately. Keep trusted verifiers and config files outside the agent's writable workspace, never commit credentials or API tokens, and independently verify statements and prior art before publishing any result.
