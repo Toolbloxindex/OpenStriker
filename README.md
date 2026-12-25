@@ -68,9 +68,9 @@ The harness came out of an independent 29-day sprint (26 November to 24 December
 | Journals and arXiv | `5` submissions under review, `1` joint paper ([arXiv:2612.27195](https://arxiv.org/abs/2612.27195)) | No journal acceptance yet. |
 | Zenodo reach | `702` works, `20,184` views, `34,344` downloads | Raw counters that include automated traffic. |
 
-![Fewer problems, far more breakthroughs: attempts and conversion rate across lab versions](assets/03_attempts_and_cvr.png)
+![Problems attempted and published across lab versions](assets/03_attempts_and_cvr.png)
 
-![How the lab architecture evolved in 29 days](assets/11_lab_architecture_evolution.png)
+![How the lab architecture evolved](assets/11_lab_architecture_evolution.png)
 
 ![53 independent works cite the archive; none is peer reviewed yet](assets/09_external_citations.png)
 

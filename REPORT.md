@@ -32,7 +32,7 @@ All code and manuscript numbers below are directly reproducible against [`Toolbl
 
 Six lessons from 29 days of corpus, audit, and verdict data shaped OpenStriker's design:
 
-![How each harness upgrade changed output quality, by self-assigned impact tier](assets/02_quality_evolution_by_technique.png)
+![How output quality evolved across lab versions v1 to v5](assets/02_quality_evolution_by_technique.png)
 
 ### Finding 1: The Source Inversion (`49.9%` of Volume Produced `0.0%` of Majors)
 
@@ -85,7 +85,7 @@ Auditing our live `research-catalog.json` uncovered 6 MSC subject-area capitaliz
 
 Auditing all primary execution ledgers (`conjecture-worker` receipts, `lts-factory` SQLite jobs, Research Director state, and `v4b`/`v5` wave logs, excluding zero-compute pre-screens uniformly) shows **4,316 unique problems attempted** (`2,357` reaching proof or research stage; `9,032` tracked runs). Moving from the stateless throughput factory (`v2`) to the two-lead hostile-review split (`v5`) cut attempted problems by **22x** (`3,107` down to `142`) while lifting cohort Major Breakthrough CVR from **0.0% to 44.4%** (`45.8%` by live catalog date):
 
-![Fewer problems, far more breakthroughs: attempts and conversion rate across lab versions](assets/03_attempts_and_cvr.png)
+![Problems attempted and published across lab versions](assets/03_attempts_and_cvr.png)
 
 | Era | Dates (UTC) | Unique Attempted (Proof-Stage) | Problems Published (Hit Rate) | Cohort Majors (Cohort CVR) | Live Catalog Pub / Maj (Live Major CVR) |
 |---|---|---:|---:|---:|---:|
@@ -98,7 +98,7 @@ Auditing all primary execution ledgers (`conjecture-worker` receipts, `lts-facto
 
 *Cohort note:* `8` Dec 11-12 `v4` papers (including `2` Majors) received monochrome v2.0/v3.0 polish on Dec 24, shifting their live `published_at` into `v5`; both discovery-cohort and live-catalog columns are reported side by side. Problem-level publish hit rate avoids multi-note inflation in `v1` (`23` distinct problems produced `42` catalog entries).
 
-![How the lab architecture evolved in 29 days](assets/11_lab_architecture_evolution.png)
+![How the lab architecture evolved](assets/11_lab_architecture_evolution.png)
 
 ### Daily Publication Cadence (`2026-11-26` to `2026-12-24`)
 

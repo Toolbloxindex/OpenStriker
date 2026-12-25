@@ -2,9 +2,9 @@
 
 > A chronological engineering chronicle of November 26 through December 24, 2026: three lab leads (`GPT-6.2 Astra -> Claude Opus 5.5 -> Gemini 4 Neon`), six lab versions, the production failures we hit, and the blocking gate each one created. Impact tiers such as "Major Breakthrough" are the lab's own ratings, not peer review.
 
-![How the lab architecture evolved in 29 days](../assets/11_lab_architecture_evolution.png)
+![How the lab architecture evolved](../assets/11_lab_architecture_evolution.png)
 
-![Fewer problems, far more breakthroughs: attempts and conversion rate across lab versions](../assets/03_attempts_and_cvr.png)
+![Problems attempted and published across lab versions](../assets/03_attempts_and_cvr.png)
 
 ---
 
