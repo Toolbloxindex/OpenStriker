@@ -33,7 +33,7 @@ python3 examples/worked_lp_dual_certificate/run_mutations.py
 python3 -m unittest discover -s tests
 ```
 
-CI runs these steps on Linux with Python 3.9 and 3.12. macOS should work, except that it does not enforce the replay memory cap. The Lean gate also needs [elan](https://github.com/leanprover/elan), and the PDF gate needs Poppler.
+CI runs these steps on Linux with Python 3.10, 3.12, and 3.14. macOS should work, except that it does not enforce the replay memory cap. The Lean gate also needs [elan](https://github.com/leanprover/elan), and the PDF gate needs Poppler.
 
 ## How It Works
 
