@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/cover_dark.png">
-    <source media="(prefers-color-scheme: light)" srcset="assets/cover_light.png">
-    <img alt="OpenStriker: Adversarial, verification-first autonomous research harness for mathematics and science" src="assets/cover_light.png" width="100%">
-  </picture>
+  <img alt="OpenStriker: Adversarial, verification-first autonomous research harness for mathematics and science" src="assets/cover_light.png" width="100%">
 </p>
 
 # OpenStriker
@@ -59,8 +55,6 @@ Across 29 days (`857` published results), quality changed only when prose prompt
 
 ![Five Production Crises and the Mechanical Gates Each One Created](assets/10_crises_to_gates.png)
 
-![A Real Pre-Publication Catch on Erdos Problem #36](assets/09_real_bug_catch_erdos36.png)
-
 ---
 
 ## 60-Second Offline Quickstart (Zero API Keys)
@@ -115,7 +109,7 @@ python3 -m unittest discover -s tests -v
 
 ![Problem Source Inversion and 3.7x Non-Math STEM Leverage](assets/04_source_and_domain_impact.png)
 
-![Blinded Compute Bakeoff and Pure-Kernel Lean 4 Scale](assets/05_effort_efficiency_and_lean_scale.png)
+![1.56M Lines of Verification Code and Top Pure-Kernel Lean 4 Proofs](assets/05_verification_code_and_lean4.png)
 
 ![Adversarial Review, Honest Kills, and External Scientist Validation](assets/08_verification_and_outreach_funnel.png)
 

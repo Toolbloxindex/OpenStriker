@@ -78,7 +78,7 @@ Auditing our live `research-catalog.json` uncovered 6 MSC subject-area capitaliz
 
 Notice the structural shift from **Volume Harvest** (`Nov 26` to `Dec 11`: `698` results, `0` Majors) to **Adversarial Breakthroughs** (`Dec 12` to `Dec 24`: `159` results, **`68` Majors**, `42.8%` Major rate!):
 
-![29-Day Breakthrough Curve: Volume Harvest vs OpenStriker Gates](assets/03_volume_vs_breakthroughs_timeline.png)
+![Three Lab Leads, Four Restructures, and Where Breakthroughs Appeared](assets/12_lead_eras_and_paradigm_shifts.png)
 
 ---
 
@@ -92,7 +92,7 @@ Across `362` standalone research directories in `solved-problems/research/`:
 
 ### Top 15 Largest Pure-Kernel Lean 4 Formalizations
 
-![Blinded Compute Efficiency and Pure-Kernel Lean 4 Scale](assets/05_effort_efficiency_and_lean_scale.png)
+![1.56M Lines of Verification Code and Top Pure-Kernel Lean 4 Proofs](assets/05_verification_code_and_lean4.png)
 
 | Rank | Research Directory (`solved-problems/research/`) | Lean 4 LOC | Files | Declarations |
 |---:|---|---:|---:|---:|
@@ -138,8 +138,6 @@ Beyond the 9 formal verdict withholds, **10+ pre-screening saves** halted crowde
 - Vizing's Conjecture (`> 3/4`), Ryser `(7,1)` & `r=4`, Tuza's Conjecture, General Makespan `< 11/6`, Metric UFLP (`< 1.488`), and Classic 1D Online Bin Packing.
 
 ### Real Defects Caught Before Publication by Hostile Strikers & Blind Referees
-
-![Real Pre-Publication Catch on Erdos Problem #36](assets/09_real_bug_catch_erdos36.png)
 
 ![Five Production Crises and the Mechanical Gates Each One Created](assets/10_crises_to_gates.png)
 
