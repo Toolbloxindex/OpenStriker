@@ -210,8 +210,48 @@
     "tracked_crm_threads": 90,
     "active_human_coauthorships": 2,
     "public_joint_arxiv_preprints": ["arXiv:2612.27195"],
-    "independent_citations_confirmed": 2,
-    "public_citing_arxiv_preprints": ["arXiv:2612.28892"],
+    "independent_citing_works_minimum_dec_25": 53,
+    "independent_citing_author_groups_minimum_dec_25": 38,
+    "independent_citing_breakdown_dec_25": {
+      "arxiv_preprints": 7,
+      "zenodo_preprints": 41,
+      "zenodo_software_deposits": 3,
+      "zenodo_datasets": 2,
+      "peer_reviewed_journal_articles": 0
+    },
+    "public_citing_arxiv_preprints": [
+      "arXiv:2612.19759",
+      "arXiv:2612.19879",
+      "arXiv:2612.28892",
+      "arXiv:2612.33470",
+      "arXiv:2612.34631",
+      "arXiv:2612.35992",
+      "arXiv:2612.39642"
+    ],
+    "wolfram_mathworld_entries_minimum": 15,
+    "wolfram_mathworld_citations_minimum": 19,
+    "external_reuse_merged_prs": [
+      "google-deepmind/formal-conjectures#9281",
+      "tejstead/heilbronn-site#434",
+      "tejstead/heilbronn-site#493"
+    ],
+    "openalex_author_A5144354348_dec_25": {
+      "citing_works_total": 134,
+      "self_citations": 86,
+      "independent_indexed": 48
+    },
+    "zenodo_public_stats_dec_25_2026": {
+      "owner_id": 2045934,
+      "works_concepts": 702,
+      "versions": 1586,
+      "views": 20184,
+      "unique_views": 19305,
+      "downloads": 34344,
+      "unique_downloads": 33586,
+      "median_views_per_work": 20,
+      "median_downloads_per_work": 44,
+      "caveat": "Raw Zenodo counters include automated fetching and mirrors; downloads above views do not imply human readership or peer review."
+    },
     "explicit_publish_greenlights_or_lean_statement_confirmations": 4,
     "substantive_specialist_engagements_minimum": 17,
     "polite_acknowledgments_or_defers": 10,

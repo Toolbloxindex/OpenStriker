@@ -1,0 +1,15 @@
+[Unit]
+Description=OpenStriker Production Operations & Output-Collapse Alarm Check
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/OpenStriker
+ExecStart=/usr/bin/python3 %h/OpenStriker/tools/ops_alarms.py \
+  --state-file %h/.local/state/openstriker/alarms.state.json \
+  --ack-file %h/.local/state/openstriker/watch.ack \
+  --disk-path / \
+  --min-disk-gib 5 \
+  --min-mem-gib 3 \
+  --repeat-hours 6
+SuccessExitStatus=0 10

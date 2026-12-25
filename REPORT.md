@@ -20,7 +20,7 @@ All code and manuscript numbers below are directly reproducible against [`Toolbl
 | **Compiled Manuscripts** | **411 PDFs**, **3,458 total pages** (`8.4` pp avg, `34` pp max, `113.2 MiB`) | `pdfinfo` via `gates/corpus_scanner.py` |
 | **Human-Auditable Statement Cards** | **58** `STATEMENT_CHECK.md` files (`< 60` lines each) | `gates/corpus_scanner.py` |
 | **Formal Adversarial Verdicts Logged** | **115** (`106` passed, `9` explicit withholds/prior-art holds) | Verdict ledger (`92.2%` pass, `7.8%` kill) |
-| **External Registry & Publications** | **44** Palomar Registry entries, **1** joint arXiv (`2612.27195`), **5** active peer-reviewed journal submissions, **2** independent citations (`2612.28892`+) | Public registries and anonymized CRM audit |
+| **External Citations, Reuse & Reach (25 Dec 2026)** | **53+** independent citing works (`38` author groups, `7` arXiv preprints, none peer-reviewed yet), **15+** Wolfram MathWorld entries (`19` cites), **44** Palomar Registry entries, **1** joint arXiv (`2612.27195`), **5** live journal submissions, merged PRs in `google-deepmind/formal-conjectures` & `tejstead/heilbronn-site`, **702** Zenodo works (**20,184** views / **34,344** downloads) | Live-verified Dec 25, 2026 across Zenodo API, OpenAlex, arXiv, MathWorld, and GitHub |
 | **Orchestration & Storage Telemetry** | **274** subagents, **32,000** transcript events, **145** audits, **1,704.3 GiB (`1.83 TB`)** reclaimed via `fstrim` | Execution logs & 65 automated hygiene runs |
 
 ---
@@ -31,7 +31,9 @@ Digging into 29 days of raw corpus, audit, and verdict telemetry exposed six sha
 
 ![How Each Harness Technique Improved Output Quality Over Time](assets/02_quality_evolution_by_technique.png)
 
-![Problem Source Inversion and Non-Math STEM Leverage](assets/04_source_and_domain_impact.png)
+![Problem Source Inversion: 857 Results Grouped by Source](assets/04_where_breakthroughs_came_from.png)
+
+![Non-Math STEM Leverage: 14% of Results Yielded 50% of Majors](assets/05_breakthroughs_by_field.png)
 
 ### Finding 1: The Source Inversion (`49.9%` of Volume Produced `0.0%` of Majors)
 MathOverflow questions supplied **`428 / 857` (`49.9%`)** of our total catalog, yet generated **`0 / 68` (`0.0%`)** of our Major Breakthroughs. Every single Major Breakthrough came from deep open-problem literature (**`66 / 68`, `97.1%`**) or frontier arXiv preprints (**`2 / 68`, `2.9%`**).
@@ -76,7 +78,7 @@ Auditing our live `research-catalog.json` uncovered 6 MSC subject-area capitaliz
 
 ### Daily Publication Cadence (`2026-11-26` to `2026-12-24`)
 
-Notice the structural shift from **Volume Harvest** (`Nov 26` to `Dec 11`: `698` results, `0` Majors) to **Adversarial Breakthroughs** (`Dec 12` to `Dec 24`: `159` results, **`68` Majors**, `42.8%` Major rate!):
+Notice the structural shift from **Volume Harvest** (`Nov 26` to `Dec 11`: `731` results, `0` Majors) to **Adversarial Breakthroughs** (`Dec 12` to `Dec 24`: `126` results, **`68` Majors**, `54.0%` Major rate):
 
 ![Three Lab Leads, Four Restructures, and Where Breakthroughs Appeared](assets/12_lead_eras_and_paradigm_shifts.png)
 
@@ -92,7 +94,7 @@ Across `362` standalone research directories in `solved-problems/research/`:
 
 ### Top 15 Largest Pure-Kernel Lean 4 Formalizations
 
-![1.56M Lines of Verification Code and Top Pure-Kernel Lean 4 Proofs](assets/05_verification_code_and_lean4.png)
+![1.56M Lines of Verification Code, Down to the Lean 4 Proofs](assets/06_verification_code_and_lean4.png)
 
 | Rank | Research Directory (`solved-problems/research/`) | Lean 4 LOC | Files | Declarations |
 |---:|---|---:|---:|---:|
@@ -139,7 +141,9 @@ Beyond the 9 formal verdict withholds, **10+ pre-screening saves** halted crowde
 
 ### Real Defects Caught Before Publication by Hostile Strikers & Blind Referees
 
-![Five Production Crises and the Mechanical Gates Each One Created](assets/10_crises_to_gates.png)
+![Nine Open Problems It Did Not Solve](assets/08_problems_it_did_not_solve.png)
+
+![Five Production Failures and the Blocking Gates They Created](assets/07_crises_to_gates.png)
 
 Every single catch below happened on a draft that *already passed* its primary discovery agent:
 1. **Missing `* BASE` (`2^80`) scaling factor (`erdos-minimum-overlap-36`):** Hostile Striker caught `ceil(18 * error)` instead of `ceil(18 * BASE * error)` at `verify.py:143`; patched, verified across `18/18` primary + `10/10` blind clean-room mutation controls, and transparently disclosed.
@@ -159,13 +163,18 @@ Every single catch below happened on a draft that *already passed* its primary d
 
 ### Anonymized Human Outreach & Academia Response Funnel
 
-![Adversarial Review, Honest Kills, and External Scientist Validation](assets/08_verification_and_outreach_funnel.png)
+![Internal Verification and External Reception](assets/08_verification_and_external_reception.png)
+
+![53 Independent Citing Works, 15 MathWorld Entries, Reuse and Zenodo Reach](assets/09_external_citations.png)
 To test whether autonomous results actually stand up to working domain experts, we sent **64 paced, paper-specific specialist emails** across 65 papers over 11 consecutive days (`4` on Dec 9, then strictly `6/day` Dec 10-19: `27` Math, `14` CS, `12` Biology, `11` Physics), tracking **90 total threads**:
 
 | External Outcome (Anonymized Aggregate) | Count |
 |---|---:|
 | Active human researcher co-authorships (incl. public [`arXiv:2612.27195`](https://arxiv.org/abs/2612.27195)) | **2** |
-| Independent citations confirmed in external papers (incl. [`arXiv:2612.28892`](https://arxiv.org/abs/2612.28892)) | **2** |
+| Independent citing works live-verified Dec 25, 2026 (`38` author groups; `7` arXiv preprints, `41` Zenodo preprints, `3` software deposits, `2` datasets; **0 peer-reviewed yet**) | **53+** |
+| Wolfram MathWorld editorial citations (15/15 entries live-verified Dec 25, 2026; editorial listing is not peer review) | **15+ entries / 19 cites** |
+| External repository reuse PRs merged (`google-deepmind/formal-conjectures#9281`, `tejstead/heilbronn-site#434` & `#493`) | **3 merged PRs** |
+| Zenodo public account totals (owner `2045934`, `702` works / `1,586` versions; raw event counters can include automated traffic) | **20,184 views / 34,344 downloads** |
 | Explicit publish green lights or specialist confirmation of Lean 4 statement accuracy | **4** |
 | Substantive specialist exchanges (technical feedback, venue advice, obstruction proofs, new leads) | **17+** |
 | Active peer-reviewed journal submissions (plus 2 scope/backlog desk-rejects, 0 math objections) | **5** |

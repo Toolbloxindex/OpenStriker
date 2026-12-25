@@ -6,7 +6,7 @@
 
 > Adversarial, verification-first autonomous research harness for mathematics and science (hostile strikers, cold-start blind referees, zero-float exact replay, and pure-kernel Lean 4).
 
-Built and refined over **29 days in November-December 2026** during an independent multi-agent research sprint that produced **857 published results**, **68 Major Breakthroughs** (`15` Selected Highlights), **1,564,243 lines of verification code** including **742,487 lines of pure-kernel Lean 4 (`0 sorry`, `0 native_decide`)**, **3,458 compiled PDF pages**, a joint arXiv paper ([arXiv:2612.27195](https://arxiv.org/abs/2612.27195)), independent citations ([arXiv:2612.28892](https://arxiv.org/abs/2612.28892)+), five active peer-reviewed journal submissions, and **44 entries** in the [Palomar Registry](https://palomar-registry.org/?q=Correia). *(Full catalog: [tomdco.com/research](https://www.tomdco.com/research) and [Toolbloxindex/solved-problems](https://github.com/Toolbloxindex/solved-problems). Independent human specialist peer review remains pending on most preprints.)*
+Built and refined over **29 days in November-December 2026** during an independent multi-agent research sprint that produced **857 published results**, **68 Major Breakthroughs** (`15` Selected Highlights), **1,564,243 lines of verification code** including **742,487 lines of pure-kernel Lean 4 (`0 sorry`, `0 native_decide`)**, **3,458 compiled PDF pages**, a joint arXiv paper ([arXiv:2612.27195](https://arxiv.org/abs/2612.27195)), **53+ independent citing works** across `38` author groups (`7` arXiv preprints, `41` Zenodo preprints, `3` software deposits, `2` datasets; none peer-reviewed yet), **15+ Wolfram MathWorld entries** (`19` editorial citations), merged reuse PRs in `google-deepmind/formal-conjectures` (`#9281`) and `tejstead/heilbronn-site` (`#434`, `#493`), five active peer-reviewed journal submissions, **44 entries** in the [Palomar Registry](https://palomar-registry.org/?q=Correia), and **20,184 views / 34,344 downloads** across `702` Zenodo works (`1,586` versions; raw event counters include automated traffic). *(Full catalog: [tomdco.com/research](https://www.tomdco.com/research) and [Toolbloxindex/solved-problems](https://github.com/Toolbloxindex/solved-problems). Independent human specialist peer review remains pending on most preprints.)*
 
 Python 3.9+ on Linux or macOS. **Zero third-party Python packages required.** Released under the [MIT License](LICENSE).
 
@@ -24,7 +24,7 @@ Whether you are a working scientist tackling **one specific open problem** on yo
 | **A scientist / PhD student tackling ONE STEM problem** | 1. Read [Problem Selection & Scoping](playbooks/06-problem-selection-and-scoping.md) and [Exact Certificates & Lean 4 Craft](playbooks/07-exact-certificates-and-lean4-craft.md).<br>2. Scaffold your workspace: `python3 tools/init_problem.py ./my-problem --title "..." --domain physics`.<br>3. Inspect the worked primal-dual example in [`examples/worked_lp_dual_certificate/`](examples/worked_lp_dual_certificate/README.md) and run `python3 tools/preflight_release.py examples/worked_lp_dual_certificate`. |
 | **An auditor checking an existing AI-generated proof** | 1. Run `python3 prompts/prior-art-auditor.md` logic (or hand `prompts/prior-art-auditor.md` + `prompts/hostile-striker.md` + `prompts/blind-referee.md` to a *different* model family).<br>2. Freeze inputs with `tools/freeze_inputs.py`, check code with `gates/zero_float_audit.py --replay` or `gates/lean4/check_lean_project.sh`, and run `tools/preflight_release.py`. |
 | **A researcher preparing Zenodo / Palomar / arXiv / Journal release** | 1. Read [From Verified Proof to Credible Science](playbooks/08-from-proof-to-publication.md) and [Academic Etiquette](playbooks/04-academic-etiquette.md).<br>2. Use ready-made templates in [`templates/`](templates/) (`expert_outreach_email.md`, `journal_cover_letter.md`, `ai_disclosure_statement.md`), track paced outreach (`<= 6/day`) with `tools/outreach_crm.py`, and publish reproducibly via `gates/publish_zenodo.py`. |
-| **A lab builder running unattended multi-agent research lanes** | 1. Read [Architecture](playbooks/01-architecture.md), [Hostile Refereeing](playbooks/02-hostile-refereeing.md), and [Quota & Stability](playbooks/03-quota-and-stability.md).<br>2. Benchmark your models blindly first with `tools/freeze_inputs.py` + `tools/blind_ab_judge.py`.<br>3. Deploy `supervisor.py` + `deploy/research@.{service,timer}` + `adapters/quota_guard.py` + `tools/lab_watch.py` + `tools/storage_hygiene.py` + `tools/safe_backup.py` + `gates/lean4/lean_memwatch.sh`. |
+| **A lab builder running unattended multi-agent research lanes** | 1. Read [Architecture](playbooks/01-architecture.md), [Hostile Refereeing](playbooks/02-hostile-refereeing.md), and [Quota & Stability](playbooks/03-quota-and-stability.md).<br>2. Benchmark your models blindly first with `tools/freeze_inputs.py` + `tools/blind_ab_judge.py`.<br>3. Deploy `supervisor.py` + `deploy/research@.{service,timer}` + `adapters/quota_guard.py` + `tools/ops_alarms.py` (`deploy/lab-alarms.{service,timer}`) + `tools/lab_watch.py` + `tools/storage_hygiene.py` + `tools/safe_backup.py` + `gates/lean4/lean_memwatch.sh`. |
 
 ---
 
@@ -37,9 +37,7 @@ Language models are strong at proposing proof routes and terrible at policing th
 3. **Deterministic release gates:** Pure-kernel Lean 4 (comment-aware `0 sorry`, `0 native_decide`, standard axioms only), zero-float exact Python/C certificates (`-I -B` and `-O` byte-identical under `RLIMIT_AS`), monochrome `amsart` linting, rendered PDF QA, and hard-capped catalog hygiene.
 4. **Ruthless trial-and-kill:** Kill dead routes early and never publish consolation papers.
 
-![OpenStriker Adversarial Verification Pipeline](assets/06_pipeline.png)
-
-![OpenStriker Isolated Multi-Agent Mesh Architecture](assets/07_agent_mesh.png)
+![OpenStriker Two-Lead, Cross-Family Verification Architecture](assets/01_architecture.png)
 
 ---
 
@@ -53,7 +51,7 @@ Across 29 days (`857` published results), quality changed only when prose prompt
 
 ![Three Lab Leads, Four Restructures, and Where Breakthroughs Appeared](assets/12_lead_eras_and_paradigm_shifts.png)
 
-![Five Production Crises and the Mechanical Gates Each One Created](assets/10_crises_to_gates.png)
+![Five Production Failures and the Blocking Gates They Created](assets/07_crises_to_gates.png)
 
 ---
 
@@ -92,9 +90,9 @@ python3 -m unittest discover -s tests -v
 | `harness.py`, `supervisor.py`, `portfolio.py`, `current.py`, `assignment.txt`, `deploy/` | Zero-dependency bounded multi-round runner, flock-locked unattended supervisor with backoff + quota-admit + independent verifier receipts, atomic `CURRENT.md` handoff, multi-lane reporter, and `systemd` timer units. |
 | `adapters/` | Provider-neutral stdin-prompt -> stdout-JSON CLI wrapper examples (Codex, Claude, Gemini) with `TMPDIR=/var/tmp` RAM-disk protection + generic `quota_guard.py` admission hook. |
 | `gates/` | Blocking release gates: `zero_float_audit.py`, `lean4/` (`check_lean_project.sh`, comment-aware `scan_lean_bans.py`, `lean_memwatch.sh`, `Audit.lean`, `STATEMENT_CHECK.template.md`), `manuscript_lint.py` + `HOUSE_STYLE.tex`, `visual_pdf_gate.py`, `catalog_hygiene.py` (incl. case-normalized taxonomy checks), `aeo_check.py`, `corpus_scanner.py`, and `publish_zenodo.py`. |
-| `tools/` | Scientist & operator utilities: `init_problem.py`, `preflight_release.py`, `blind_ab_judge.py`, `freeze_inputs.py`, `file_mailbox.py`, `storage_hygiene.py`, `outreach_crm.py`, `lab_watch.py`, and `safe_backup.py`. |
+| `tools/` | Scientist & operator utilities: `init_problem.py`, `preflight_release.py`, `blind_ab_judge.py`, `freeze_inputs.py`, `file_mailbox.py`, `storage_hygiene.py`, `outreach_crm.py`, `lab_watch.py`, `ops_alarms.py` (host/quota/output-collapse alarms with `watch.ack` + webhooks), and `safe_backup.py`. |
 | `assets/` | Official Folded OS brand mark (`SVG`/PNG), light & dark launch covers, and unified empirical charts & architecture diagrams. |
-| `examples/` & `tests/` | Worked LP primal-dual STEM certificate + 6/6 negative mutation suite (`examples/worked_lp_dual_certificate/`), offline runner demos, and `unittest` suite (`23` tests). |
+| `examples/` & `tests/` | Worked LP primal-dual STEM certificate + 6/6 negative mutation suite (`examples/worked_lp_dual_certificate/`), offline runner demos, and `unittest` suite (`26` tests). |
 
 ---
 
@@ -107,11 +105,15 @@ python3 -m unittest discover -s tests -v
 - **Zero-Consolation Kills:** `9` formal verdict withholds (`4` prior-art holds, `5` no-new-record/tiny-delta holds) plus `12+` killed moonshots (Quantum `AS = APPT`, Log-Rank, Erdos-Gyarfas, `R(3,3,3,3) >= 52`, `R(3,3,3,3,3) >= 163`, Vizing, Metric UFLP, General Makespan, Online Bin Packing).
 - **Blinded Effort Economics:** In our Dec 6-7 frozen `0444` 5-axis bakeoff (`T1-T6`), `high` effort achieved `6/6` ground-truth hits at **`2.3x` more quality points per weekly quota point** (`16.0` vs `6.9` for `xhigh`).
 
-![Problem Source Inversion and 3.7x Non-Math STEM Leverage](assets/04_source_and_domain_impact.png)
+![Problem Source Inversion: 857 Results Grouped by Source](assets/04_where_breakthroughs_came_from.png)
 
-![1.56M Lines of Verification Code and Top Pure-Kernel Lean 4 Proofs](assets/05_verification_code_and_lean4.png)
+![Non-Math STEM Leverage: 14% of Results Yielded 50% of Majors](assets/05_breakthroughs_by_field.png)
 
-![Adversarial Review, Honest Kills, and External Scientist Validation](assets/08_verification_and_outreach_funnel.png)
+![1.56M Lines of Verification Code, Down to the Lean 4 Proofs](assets/06_verification_code_and_lean4.png)
+
+![Internal Verification and External Reception](assets/08_verification_and_external_reception.png)
+
+![53 Independent Citing Works, 15 MathWorld Entries, Reuse and Zenodo Reach](assets/09_external_citations.png)
 
 ---
 

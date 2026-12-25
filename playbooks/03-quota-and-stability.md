@@ -39,3 +39,13 @@ Mathlib elaboration is extraordinarily memory-hungry. Running default parallel `
 - On WSL 2, virtual disk images (`ext4.vhdx`) grow when large build artifacts churn and do not shrink automatically. Run periodic scratch pruning plus `fstrim` (e.g., every 6 hours via a systemd timer).
 - Mirror your scripts, audits, prompts, and Lean sources daily to a private backup repository so a disk failure never wipes lab state.
 - If you host a static Next.js / Turbopack research directory, never symlink `node_modules` from outside the project root (Turbopack rejects out-of-root symlinks); move or install `node_modules` inside the build directory with an `EXIT` trap.
+
+## 6. Server-Side Production Alarms & Output-Collapse Detection
+
+Health checks alone (is the process alive?) miss silent failures where workers keep running while verified output collapses to zero. OpenStriker ships two complementary zero-token alarm layers:
+
+1. **Event-driven baseline watcher (`tools/lab_watch.py`):** Diffs lane `state.json`, `file_mailbox` unread queues, and shell health checks without consuming LLM tokens while healthy. Suppresses pre-existing conditions on startup so known issues never cause wake loops.
+2. **Server-side operations and output-collapse engine (`tools/ops_alarms.py` + `deploy/lab-alarms.{service,timer}`):** Runs every 10 minutes via `systemd` with `flock` serialization, episode cooldown deduplication (`--repeat-hours 6`), automatic recovery clearing, and prefix/glob suppression via `watch.ack`:
+   - **Host & quota alarms:** `heartbeat_missing` / `heartbeat_stale`, `disk_low` (`< 5 GiB`), `memory_low` (`/proc/meminfo` `MemAvailable < 3 GiB`), `unit_failed` (`systemctl --failed`), and `quota_low` (once per low-allowance episode).
+   - **Production collapse & waste alarms:** `production_drop` (last two 6h buckets `< 30%` of trailing 3-day median when median `>= 5`, or `0` verified wins in 3h with `>= 4` active workers), `production_low` (`< 50%` median), `lane_waste` (`>= 10` worker-hours in 12h with `0` wins or `> 3x` trailing hours/win), `supply_exhausted`, and `idle_stall`.
+   - **Delivery:** Structured JSON on stdout + exit code `10`, optional HTTP JSON `--webhook` (ntfy, Discord, Slack, or custom endpoint), or `--notify-cmd` stdin hook.
