@@ -43,7 +43,7 @@ MathOverflow questions supplied **`428 / 857` (`49.9%`)** of our total catalog, 
 
 ### Finding 2: Non-Math STEM Was `3.7x` Over-Represented in Major Breakthroughs
 
-![Half of the breakthroughs were outside mathematics](assets/05_breakthroughs_by_field.png)
+![Breakthroughs by field: non-math STEM rose from 13.5% of results to 50.0% of Major results](assets/05_breakthroughs_by_field.png)
 
 Across all 857 results, pure Mathematics accounted for `86.5%` (`741`) while Computer Science, Physics, and Biology combined accounted for `13.5%` (`116`). Inside the **68 Major Breakthroughs**, however, non-Math STEM jumped to exactly **`50.0%` (`34 / 68`)**: `20` CS, `9` Physics, and `5` Biology vs `34` Math.
 - **Takeaway:** Structured quantitative domains (quantum channels, evolutionary graph theory, online algorithms, approximation barriers, chemical reaction networks) offer unusually high leverage for automated symbolic search + exact certificate verification.

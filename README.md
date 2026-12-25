@@ -37,7 +37,7 @@ CI runs these steps on Linux with Python 3.9 and 3.12. macOS should work, except
 
 ## How It Works
 
-![Two-lead, cross-family verification architecture](assets/01_architecture.png)
+![How the lab verifies a result](assets/01_architecture.png)
 
 1. **Two leads.** Strategy, publishing approval, and human contact stay separate from the discovery loop, so the agent that finds a result cannot promote it.
 2. **Cross-family attack.** A **Hostile Striker** from another model family tries to break the proof and feeds the verifier corrupted certificates. A **Blind Referee** sees only `paper.tex` and writes its own checker.
