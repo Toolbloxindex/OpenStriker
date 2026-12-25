@@ -53,6 +53,10 @@ Across 29 days (`857` published results), quality changed only when prose prompt
 
 ![How Each Harness Technique Improved Output Quality Over Time](assets/02_quality_evolution_by_technique.png)
 
+![How the Lab Evolved: Six Architectures in 29 Days](assets/11_lab_evolution_vertical.png)
+
+![Three Lab Leads, Four Restructures, and Where Breakthroughs Appeared](assets/12_lead_eras_and_paradigm_shifts.png)
+
 ![Five Production Crises and the Mechanical Gates Each One Created](assets/10_crises_to_gates.png)
 
 ![A Real Pre-Publication Catch on Erdos Problem #36](assets/09_real_bug_catch_erdos36.png)

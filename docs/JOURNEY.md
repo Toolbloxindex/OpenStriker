@@ -1,15 +1,10 @@
 # The 29-Day Journey: How an Autonomous Research Lab Evolved Into OpenStriker
 
-> A chronological engineering chronicle of November 26 through December 24, 2026: every inflection point, every failure mode we hit in production, and the exact deterministic gate each crisis produced.
+> A chronological engineering chronicle of November 26 through December 25, 2026: three lab leads (`GPT-6.2 Astra -> Claude Opus 5.5 -> Gemini 4 Neon`), six full architecture restructures, every production crisis we hit, and the exact blocking gate each failure created.
 
-```mermaid
-flowchart TD
-    P0["Phase 0 (Nov 26 - Dec 5)\nSingle-Agent Volume Sprint\n576 results, 0 Majors"] --> P1["Phase 1 (Dec 6 - Dec 7)\nBlinded 5-Axis Model Bakeoff\nFrozen 0444 inputs, 2.3x efficiency"]
-    P1 --> P2["Phase 2 (Dec 8 - Dec 12)\nLean 4 & Monument Sprint\nFirst Majors, 44 Palomar entries"]
-    P2 --> P3["Phase 3 (Dec 15 - Dec 16)\nTwo-Lead Split & Governance Crises\nStyle Lock + Hard 15-Highlight Cap"]
-    P3 --> P4["Phase 4 (Dec 17 - Dec 19)\nCross-STEM Moonshots & Zero-Float\n64 Majors, 12+ Zero-Consolation Kills"]
-    P4 --> P5["Phase 5 (Dec 24)\nPure-Verification Closeout & OpenStriker\n857 results, 1.56M LOC, MIT Release"]
-```
+![How the Lab Evolved: Six Architectures in 29 Days](../assets/11_lab_evolution_vertical.png)
+
+![Three Lab Leads, Four Restructures, and Where Breakthroughs Appeared](../assets/12_lead_eras_and_paradigm_shifts.png)
 
 ---
 
