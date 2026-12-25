@@ -46,7 +46,7 @@ Never let prose confidence substitute for mechanical verification. We classify e
 
 | Tier | Label | Required Evidence |
 |---|---|---|
-| **1 (Highest)** | **Lean 4 Verified** | End-to-end pure-kernel Lean 4 + Mathlib build (`lake build -j 1`, `-DwarningAsError=true`), `0 sorry`, `0 admit`, `0 native_decide`, `#print axioms` strictly within `[propext, Classical.choice, Quot.sound]`, paired with a `< 60`-line `STATEMENT_CHECK.md` alignment card. |
+| **1 (Highest)** | **Lean 4 Verified** | End-to-end pure-kernel Lean 4 + Mathlib build (`LEAN_NUM_THREADS=1 lake build`, `-DwarningAsError=true`), `0 sorry`, `0 admit`, `0 native_decide`, `#print axioms` strictly within `[propext, Classical.choice, Quot.sound]`, paired with a `< 60`-line `STATEMENT_CHECK.md` alignment card. |
 | **2** | **Tri-Family Audited** | Proof and exact zero-float verification independently audited by three distinct model families (e.g., OpenAI + Google + Anthropic), with clean-room re-implementation and negative mutation controls. |
 | **3** | **Cross-Family Checked** | Discovery by Provider A + independent Hostile Striker and Cold-Start Blind Referee from Provider B + zero-float exact Python/C certificate passing dual-mode (`-I -B` and `-O`) under `RLIMIT_AS`. |
 | **4 (Blocked)** | **Single-Family / Unverified** | **Never published.** Stays in scratch until independently verified or honestly killed. |

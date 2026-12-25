@@ -8,8 +8,13 @@ record via --new-version-of <record_id>).
 Enforces before touching the Zenodo API:
 1. gates/manuscript_lint.py passes with 0 errors on paper.tex.
 2. Zero Unicode em dashes (U+2014) in title, abstract, note, paper.tex, and rendered paper.pdf.
-3. Deterministic reproducible source tarball (mtime=0, uid=0, gid=0, sorted archive order).
-4. Local MD5 and SHA-256 digests recorded in ZENODO-RECEIPT.json.
+3. Deterministic reproducible source tarball (mtime=0, uid=0, gid=0, sorted archive order)
+   containing the manuscript, verifiers, certificates, statement card, and SHA256SUMS.
+4. MD5 of every uploaded file compared with Zenodo's reported checksum before publishing.
+5. Local MD5 and SHA-256 digests recorded in ZENODO-RECEIPT.json.
+
+The dry run lists every file that would be uploaded. Check that list: a Zenodo record
+cannot be deleted once published.
 """
 
 from __future__ import annotations
@@ -40,6 +45,39 @@ def file_digest_hex(path: Path, alg: str = "sha256") -> str:
         while chunk := fh.read(65536):
             h.update(chunk)
     return h.hexdigest()
+
+
+SOURCE_PATTERNS = (
+    "paper.tex",
+    "references.bib",
+    "README.md",
+    "STATEMENT_CHECK.md",
+    "verify*.py",
+    "run_mutations.py",
+    "certificate*",
+    "verify/**/*",
+)
+
+
+def collect_sources(paper_dir: Path, extra_patterns: list[str] | None = None) -> list[tuple[str, Path]]:
+    """Return sorted (archive name, path) pairs for the public source tarball."""
+    found: dict[str, Path] = {}
+    for pattern in (*SOURCE_PATTERNS, *(extra_patterns or [])):
+        for path in paper_dir.glob(pattern):
+            rel = path.relative_to(paper_dir)
+            if path.is_file() and not path.is_symlink() and not {"__pycache__", ".lake", ".git"} & set(rel.parts):
+                found[rel.as_posix()] = path
+    return sorted(found.items())
+
+
+def verify_upload(response: dict, path: Path) -> None:
+    """Raise unless Zenodo's checksum for an uploaded file matches the local MD5."""
+    expected = f"md5:{file_digest_hex(path, 'md5')}"
+    if response.get("checksum") != expected:
+        raise RuntimeError(
+            f"Checksum mismatch for {path.name}: local {expected}, Zenodo {response.get('checksum')!r}. "
+            "The draft was not published."
+        )
 
 
 def build_reproducible_tarball(paths: list[tuple[str, Path]], out_path: Path) -> None:
@@ -88,7 +126,7 @@ def zenodo_request(
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--slug", required=True, help="Short kebab-case paper slug")
     ap.add_argument("--paper-dir", required=True, type=Path, help="Directory containing paper.tex and paper.pdf")
     ap.add_argument("--title", required=True, help="Full manuscript title")
@@ -104,6 +142,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--new-version-of", default="", help="Existing Zenodo record ID to create a new version of")
     ap.add_argument("--sandbox", action="store_true", help="Target https://sandbox.zenodo.org instead of production")
     ap.add_argument("--no-house-style", action="store_true", help="Pass --no-house-style to manuscript_lint.py")
+    ap.add_argument("--allow-model-names", action="store_true", help="Pass --allow-model-names to manuscript_lint.py")
+    ap.add_argument("--include", action="append", default=[], metavar="GLOB", help="Extra file glob (relative to --paper-dir) for the source tarball (repeatable)")
     ap.add_argument("--execute", action="store_true", help="Actually publish to Zenodo (requires ZENODO_TOKEN)")
     args = ap.parse_args(argv)
 
@@ -116,6 +156,8 @@ def main(argv: list[str] | None = None) -> int:
     lint_cmd = [sys.executable, str(LINTER), str(tex_path)]
     if args.no_house_style:
         lint_cmd.append("--no-house-style")
+    if args.allow_model_names:
+        lint_cmd.append("--allow-model-names")
     lint = subprocess.run(lint_cmd, capture_output=True, text=True)
     if lint.returncode != 0:
         raise SystemExit(f"manuscript_lint failed:\n{lint.stdout}\n{lint.stderr}")
@@ -159,6 +201,7 @@ def main(argv: list[str] | None = None) -> int:
         "related_identifiers": related,
     }
 
+    sources = collect_sources(paper_dir, args.include)
     pdf_name = f"{args.slug}.pdf"
     tar_name = f"{args.slug}-sources.tar.gz"
     preview = {
@@ -170,6 +213,8 @@ def main(argv: list[str] | None = None) -> int:
         "pdf_md5": file_digest_hex(pdf_path, "md5"),
         "pdf_sha256": file_digest_hex(pdf_path, "sha256"),
         "pdf_size": pdf_path.stat().st_size,
+        "source_tarball": tar_name,
+        "source_files": [name for name, _path in sources],
         "metadata": metadata,
     }
     print(json.dumps(preview, indent=2, ensure_ascii=False))
@@ -183,18 +228,9 @@ def main(argv: list[str] | None = None) -> int:
 
     with tempfile.TemporaryDirectory(prefix=f"zen-{args.slug}-") as tmpdir:
         tmp = Path(tmpdir)
-        sources: list[tuple[str, Path]] = []
-        for fn in ("paper.tex", "references.bib", "README.md"):
-            fp = paper_dir / fn
-            if fp.is_file():
-                sources.append((fn, fp))
-        for vs in sorted(paper_dir.glob("verify*.py")):
-            sources.append((vs.name, vs))
-        verify_dir = paper_dir / "verify"
-        if verify_dir.is_dir():
-            for vf in sorted(verify_dir.rglob("*")):
-                if vf.is_file() and "__pycache__" not in vf.parts and ".lake" not in vf.parts:
-                    sources.append((vf.relative_to(paper_dir).as_posix(), vf))
+        sums_path = tmp / "SHA256SUMS"
+        sums_path.write_text("".join(f"{file_digest_hex(p)}  {name}\n" for name, p in sources), encoding="utf-8")
+        sources = [(name, p) for name, p in sources if name != "SHA256SUMS"] + [("SHA256SUMS", sums_path)]
 
         tar_path = tmp / tar_name
         build_reproducible_tarball(sources, tar_path)
@@ -215,7 +251,7 @@ def main(argv: list[str] | None = None) -> int:
 
         bucket = dep["links"]["bucket"]
         for fname, fpath in ((pdf_name, pdf_path), (tar_name, tar_path), ("metadata.json", meta_path)):
-            zenodo_request(base_url, token, "PUT", f"{bucket}/{fname}", raw_file=fpath)
+            verify_upload(zenodo_request(base_url, token, "PUT", f"{bucket}/{fname}", raw_file=fpath), fpath)
 
         pub = zenodo_request(base_url, token, "POST", f"/deposit/depositions/{draft_id}/actions/publish")
         receipt = {

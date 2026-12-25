@@ -53,7 +53,7 @@ def check_aeo_payloads(
         errors.append(f"research-catalog.json is invalid JSON: {exc}")
         return {"entries": 0, "highlights": 0}, errors
 
-    entries = catalog if isinstance(catalog, list) else catalog.get("entries", catalog.get("items", []))
+    entries = catalog.get("entries", catalog.get("items")) if isinstance(catalog, dict) else catalog
     if not isinstance(entries, list):
         errors.append("research-catalog.json must decode to a list or object with 'entries'/'items'")
         return {"entries": 0, "highlights": 0}, errors

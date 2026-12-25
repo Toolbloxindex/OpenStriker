@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "OpenStriker: a verification-first harness for autonomous multi-agent STEM research"
+message: "If you use this software, please cite it using these metadata."
+type: software
+authors:
+  - family-names: "Correia"
+    given-names: "Tomás"
+    orcid: "https://orcid.org/0009-0002-4052-0142"
+repository-code: "https://github.com/Toolbloxindex/OpenStriker"
+license: MIT
+date-released: 2026-12-24
+keywords:
+  - autonomous research agents
+  - formal verification
+  - Lean 4
+  - exact arithmetic
+  - reproducibility

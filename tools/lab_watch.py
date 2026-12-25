@@ -5,7 +5,10 @@ Polls local lane workspaces, mailbox directories, and optional health commands
 without consuming a single LLM token while healthy. Saves a baseline snapshot on
 first run so pre-existing issues never cause wake loops, and exits with code 10
 (and a structured JSON alert) only when a NEW event occurs:
-  - A lane transitions into failed/blocked/candidate status
+  - A harness.py / supervisor.py lane becomes candidate or blocked, or its candidate
+    verification finishes (read from `<workspace>/.research/`; ordinary "continue"
+    rounds stay quiet)
+  - A lane that keeps its own `state.json` changes status
   - A new unread Markdown message arrives in a watched file_mailbox directory
   - An optional health-check command newly fails (non-zero exit)
 """
@@ -25,6 +28,42 @@ ALERT_EXIT_CODE = 10
 
 def _utc_now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def harness_lane_state(workspace: Path) -> Optional[Dict[str, Any]]:
+    """Read the latest checkpoint written by harness.py / supervisor.py, if any."""
+    store = workspace / ".research"
+    if not store.is_dir():
+        return None
+    rounds = sorted(store.glob("round-*.json"))
+    if not rounds:
+        return {"exists": True, "lane": "harness", "status": "awaiting_first_checkpoint", "round": 0}
+    try:
+        number = int(rounds[-1].stem.split("-")[1])
+        lane: Dict[str, Any] = {
+            "exists": True,
+            "lane": "harness",
+            "status": str(json.loads(rounds[-1].read_text(encoding="utf-8"))["status"]),
+            "round": number,
+        }
+        receipt = store / "verification.json"
+        if receipt.is_file():
+            check = json.loads(receipt.read_text(encoding="utf-8"))
+            if check["round"] == number and check["status"] != "check_started":
+                lane["verification"] = check["status"]
+        return lane
+    except (OSError, ValueError, KeyError) as exc:
+        return {"exists": True, "lane": "harness", "error": f"unreadable checkpoint: {exc!r}"}
+
+
+def lane_changed(old: Dict[str, Any], new: Dict[str, Any]) -> bool:
+    """True when a lane transition deserves a wake-up."""
+    if new.get("lane") != "harness" or "error" in new:
+        return new != old
+    if new["status"] in ("continue", "awaiting_first_checkpoint"):
+        return False
+    keys = ("round", "status", "verification")
+    return any(old.get(k) != new.get(k) for k in keys)
 
 
 def snapshot_state(
@@ -50,8 +89,10 @@ def snapshot_state(
                 }
             except Exception as exc:
                 lanes[str(wd)] = {"exists": True, "error": f"invalid state.json: {exc}"}
+        elif harness_lane_state(wd) is not None:
+            lanes[str(wd)] = harness_lane_state(wd)
         else:
-            # Track latest mtime & count of receipt/result json files if no state.json
+            # No known state format: watch the set of JSON files instead
             receipts = sorted(p.name for p in wd.glob("*.json"))
             lanes[str(wd)] = {"exists": True, "files": receipts}
 
@@ -98,7 +139,7 @@ def diff_snapshots(prev: Dict[str, Any], curr: Dict[str, Any]) -> List[Dict[str,
         old = prev_lanes.get(k)
         if old is None:
             continue
-        if v != old:
+        if lane_changed(old, v):
             alerts.append({"kind": "lane_change", "target": k, "previous": old, "current": v})
 
     # 2. New unread mailbox messages

@@ -5,9 +5,12 @@ Walks a research root directory (where each subdirectory is a problem or paper)
 and computes verified, deterministic counts:
   - Lean 4 projects, .lean files, total & non-blank LOC, declarations,
     toolchain versions, and comment-aware ban audit (sorry/native_decide/etc.)
-  - Python and C/C++ verification script counts and LOC
+  - Python and C/C++ file counts and LOC
   - STATEMENT_CHECK.md alignment cards
   - LaTeX .tex files, compiled PDFs, total PDF pages (when `pdfinfo` is present)
+
+LOC means physical lines: blank lines, comments, and embedded certificate data are
+all counted. Every .py and C/C++ file counts, whatever its role.
 
 Usage:
     python3 gates/corpus_scanner.py <research_dir> [--top 15] [--json]
@@ -37,8 +40,8 @@ DECL_RE = re.compile(
 SKIP_DIRS = {".lake", ".git", "__pycache__", "node_modules", ".venv", "venv"}
 
 
-def _is_skipped(path: Path) -> bool:
-    return any(part in SKIP_DIRS for part in path.parts)
+def _is_skipped(path: Path, root: Path) -> bool:
+    return any(part in SKIP_DIRS for part in path.relative_to(root).parts)
 
 
 def _pdf_pages(pdf_path: Path, has_pdfinfo: bool) -> int:
@@ -87,12 +90,12 @@ def scan_corpus(root: Path, top_n: int = 15) -> Dict[str, Any]:
         dir_lean_decls = 0
 
         for tc in d.rglob("lean-toolchain"):
-            if _is_skipped(tc):
+            if _is_skipped(tc, root):
                 continue
             toolchains[tc.read_text(encoding="utf-8", errors="replace").strip()] += 1
 
         for path in d.rglob("*"):
-            if _is_skipped(path) or not path.is_file():
+            if _is_skipped(path, root) or not path.is_file():
                 continue
             name = path.name
             suf = path.suffix.lower()

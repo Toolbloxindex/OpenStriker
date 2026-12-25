@@ -20,12 +20,12 @@ On WSL 2 and many Linux distributions, `/tmp` is mounted as an in-memory `tmpfs`
 - Purge dead solver directories immediately after a run finishes or is killed.
 - Monitor `df -h / /tmp` and `free -h` in periodic health checks; treat `/tmp` usage above `35%` as an immediate cleanup alert.
 
-## 3. Lean 4 OOM Prevention (`lake build -j 1`)
+## 3. Lean 4 OOM Prevention (`LEAN_NUM_THREADS=1 lake build`)
 
 Mathlib elaboration is extraordinarily memory-hungry. Running default parallel `lake build` on a 16-32 GiB machine alongside active agents or browser automation will reliably spike RAM above 24 GiB and trigger the kernel OOM killer, corrupting `.olean` caches or freezing the host.
 
 **Fix:**
-- Hard-enforce `lake build -j 1` (or at most `-j 2` when the host is completely idle) inside `gates/lean4/check_lean_project.sh`.
+- Hard-enforce `LEAN_NUM_THREADS=1 lake build` (or `LEAN_NUM_THREADS=2` only when the host is completely idle) inside `gates/lean4/check_lean_project.sh`.
 - Never run two concurrent Lean 4 builds on the same host.
 - Run `lake env lean Audit.lean` as a fast standalone axiom check after compilation succeeds.
 

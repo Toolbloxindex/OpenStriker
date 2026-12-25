@@ -56,7 +56,7 @@ class TestOpsAlarms(unittest.TestCase):
         self.assertEqual([a["key"] for a in fired5], ["disk_low:/"])
         self.assertFalse(fired5[0]["repeat"])
 
-    def test_s175_production_collapse_replay_and_s189_low_median_guard(self):
+    def test_production_collapse_and_low_median_guard(self):
         now = 1_764_800_000.0
         # Healthy trailing 60h (buckets 2..11): 30 verified wins per 6h bucket; last two buckets collapse to 0
         events = []
@@ -73,7 +73,7 @@ class TestOpsAlarms(unittest.TestCase):
         self.assertIn("lane_waste:deep", alarms)
         self.assertIn("supply_exhausted", alarms)
 
-        # S189 guard: when trailing median is tiny (< 5), 0 output does NOT false-alarm production_drop
+        # Low-median guard: when trailing median is tiny (< 5), 0 output does NOT false-alarm production_drop
         quiet_events = [
             {"at": now - (b * 6 + 1) * 3600, "kind": "win", "lane": "sprint", "count": 2}
             for b in range(2, 12)

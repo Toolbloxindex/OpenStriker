@@ -1,3 +1,4 @@
+<!-- OPENSTRIKER_TEMPLATE: replace placeholders and remove this line before release. -->
 # Statement Alignment Check (`STATEMENT_CHECK.md`)
 
 > Keep this file **under 60 lines**. Its sole purpose is letting a busy domain specialist verify in 90 seconds that the Lean 4 theorem statement matches the exact published mathematical claim with zero hidden hypotheses or trivialized definitions.
@@ -5,7 +6,7 @@
 - **Target Claim:** [Author(s), Year, arXiv/DOI, Conjecture/Theorem #]
 - **Preprint DOI:** `10.5281/zenodo.XXXXXXX` (Edition X.Y)
 - **Toolchain:** `leanprover/lean4:v4.XX.Y` | Mathlib commit `<short-sha>`
-- **Audit Command:** `lake build -j 1 && lake env lean MyProject/Audit.lean`
+- **Audit Command:** `LEAN_NUM_THREADS=1 lake build && lake env lean MyProject/Audit.lean`
 
 ## Core Definitions (Math -> Lean)
 

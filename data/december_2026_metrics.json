@@ -127,21 +127,96 @@
       "declarations": 36839,
       "sorry_or_native_decide_code_violations": 0,
       "top_15_projects": [
-        {"slug": "reiner-saliola-welker-symmetrized-shuffling-commutativity", "loc": 56932, "files": 21, "declarations": 1341},
-        {"slug": "pfr-shear-polarization-bounded-torsion", "loc": 45384, "files": 17, "declarations": 1445},
-        {"slug": "poset-neighbors-above-0311", "loc": 41994, "files": 35, "declarations": 3391},
-        {"slug": "dolega-multivariate-qt-kostka", "loc": 33583, "files": 18, "declarations": 1230},
-        {"slug": "chromatic-zeros-below-367-cubic-594", "loc": 29329, "files": 37, "declarations": 1770},
-        {"slug": "behrend-fischer-gangl-gog-magog-pentagons", "loc": 21069, "files": 13, "declarations": 572},
-        {"slug": "alfran-simpson-tuffley-hypercube-edge-slide-connectivity", "loc": 21063, "files": 17, "declarations": 553},
-        {"slug": "crampe-vinet-zaimi-askey-wilson-centralizer", "loc": 19194, "files": 12, "declarations": 630},
-        {"slug": "transposition-diamond-norm-133-200", "loc": 18779, "files": 14, "declarations": 766},
-        {"slug": "woodall-strict-quarter-bound", "loc": 18488, "files": 13, "declarations": 465},
-        {"slug": "dairyko-hogben-lin-graph-entropies", "loc": 16139, "files": 15, "declarations": 351},
-        {"slug": "dadderio-riccardi-siconolfi-dyck", "loc": 14150, "files": 10, "declarations": 475},
-        {"slug": "sierksma-tverberg-4-2-planar", "loc": 14121, "files": 13, "declarations": 540},
-        {"slug": "egz-below-4-product-codes", "loc": 12674, "files": 13, "declarations": 420},
-        {"slug": "ppt2-ipt2-dim10-single-channel", "loc": 12325, "files": 69, "declarations": 824}
+        {
+          "slug": "reiner-saliola-welker-symmetrized-shuffling-commutativity",
+          "loc": 56932,
+          "files": 21,
+          "declarations": 1341
+        },
+        {
+          "slug": "pfr-shear-polarization-bounded-torsion",
+          "loc": 45384,
+          "files": 17,
+          "declarations": 1445
+        },
+        {
+          "slug": "poset-neighbors-above-0311",
+          "loc": 41994,
+          "files": 35,
+          "declarations": 3391
+        },
+        {
+          "slug": "dolega-multivariate-qt-kostka",
+          "loc": 33583,
+          "files": 18,
+          "declarations": 1230
+        },
+        {
+          "slug": "chromatic-zeros-below-367-cubic-594",
+          "loc": 29329,
+          "files": 37,
+          "declarations": 1770
+        },
+        {
+          "slug": "behrend-fischer-gangl-gog-magog-pentagons",
+          "loc": 21069,
+          "files": 13,
+          "declarations": 572
+        },
+        {
+          "slug": "alfran-simpson-tuffley-hypercube-edge-slide-connectivity",
+          "loc": 21063,
+          "files": 17,
+          "declarations": 553
+        },
+        {
+          "slug": "crampe-vinet-zaimi-askey-wilson-centralizer",
+          "loc": 19194,
+          "files": 12,
+          "declarations": 630
+        },
+        {
+          "slug": "transposition-diamond-norm-133-200",
+          "loc": 18779,
+          "files": 14,
+          "declarations": 766
+        },
+        {
+          "slug": "woodall-strict-quarter-bound",
+          "loc": 18488,
+          "files": 13,
+          "declarations": 465
+        },
+        {
+          "slug": "dairyko-hogben-lin-graph-entropies",
+          "loc": 16139,
+          "files": 15,
+          "declarations": 351
+        },
+        {
+          "slug": "dadderio-riccardi-siconolfi-dyck",
+          "loc": 14150,
+          "files": 10,
+          "declarations": 475
+        },
+        {
+          "slug": "sierksma-tverberg-4-2-planar",
+          "loc": 14121,
+          "files": 13,
+          "declarations": 540
+        },
+        {
+          "slug": "egz-below-4-product-codes",
+          "loc": 12674,
+          "files": 13,
+          "declarations": 420
+        },
+        {
+          "slug": "ppt2-ipt2-dim10-single-channel",
+          "loc": 12325,
+          "files": 69,
+          "declarations": 824
+        }
       ]
     },
     "python": {
@@ -189,7 +264,15 @@
       "ground_truth_hits_both": "6/6",
       "high_quality_pts_per_weekly_quota_pt": 16.0,
       "xhigh_quality_pts_per_weekly_quota_pt": 6.9,
-      "high_efficiency_multiplier": 2.3
+      "high_efficiency_multiplier": 2.3,
+      "effort_comparison_tasks": 3,
+      "effort_task_ids": [
+        "T1",
+        "T2",
+        "T3"
+      ],
+      "effort_runs_total": 6,
+      "scale_note": "3 prior-art audit tasks (T1-T3) x 5 axes (1-5) = 75 max points; local routing heuristic."
     }
   },
   "orchestration_and_infrastructure": {
@@ -209,7 +292,9 @@
     "papers_covered_by_paced_outreach": 65,
     "tracked_crm_threads": 90,
     "active_human_coauthorships": 2,
-    "public_joint_arxiv_preprints": ["arXiv:2612.27195"],
+    "public_joint_arxiv_preprints": [
+      "arXiv:2612.27195"
+    ],
     "independent_citing_works_minimum_dec_25": 53,
     "independent_citing_author_groups_minimum_dec_25": 38,
     "independent_citing_breakdown_dec_25": {
@@ -261,5 +346,91 @@
     "arxiv_endorsements_unlocked": 1,
     "palomar_registry_permanently_registered": 44,
     "palomar_registry_self_withdrawn": 23
+  },
+  "attempts_and_cvr": {
+    "totals": {
+      "era": "Total",
+      "date_range": "2026-11-26 to 2026-12-24",
+      "architecture": "Full 29-Day Autonomous STEM Research Sprint (v1 through v5)",
+      "unique_attempted": 4316,
+      "unique_attempted_started_or_active": 4173,
+      "proof_or_research_stage_attempted": 2357,
+      "worker_runs_tracked": 9032,
+      "published": 857,
+      "majors": 68,
+      "publish_cvr_pct": 19.86,
+      "major_cvr_pct": 1.58,
+      "proof_stage_publish_cvr_pct": 36.36,
+      "proof_stage_major_cvr_pct": 2.89,
+      "major_share_of_published_pct": 7.93
+    },
+    "eras": [
+      {
+        "era": "v1",
+        "date_range": "2026-11-26 to 2026-11-29",
+        "unique_attempted": 36,
+        "proof_or_research_stage_attempted": 36,
+        "unique_problems_with_publication": 23,
+        "published_live_catalog": 42,
+        "majors_live_catalog": 0,
+        "live_major_cvr_pct": 0.0,
+        "published_discovery_cohort": 42,
+        "majors_discovery_cohort": 0,
+        "cohort_major_cvr_pct": 0.0
+      },
+      {
+        "era": "v2",
+        "date_range": "2026-11-30 to 2026-12-03",
+        "unique_attempted": 3107,
+        "proof_or_research_stage_attempted": 1178,
+        "unique_problems_with_publication": 331,
+        "published_live_catalog": 333,
+        "majors_live_catalog": 0,
+        "live_major_cvr_pct": 0.0,
+        "published_discovery_cohort": 333,
+        "majors_discovery_cohort": 0,
+        "cohort_major_cvr_pct": 0.0
+      },
+      {
+        "era": "v3",
+        "date_range": "2026-12-04 to 2026-12-06",
+        "unique_attempted": 799,
+        "proof_or_research_stage_attempted": 769,
+        "unique_problems_with_publication": 161,
+        "published_live_catalog": 205,
+        "majors_live_catalog": 0,
+        "live_major_cvr_pct": 0.0,
+        "published_discovery_cohort": 205,
+        "majors_discovery_cohort": 0,
+        "cohort_major_cvr_pct": 0.0
+      },
+      {
+        "era": "v4",
+        "date_range": "2026-12-07 to 2026-12-14",
+        "unique_attempted": 232,
+        "proof_or_research_stage_attempted": 232,
+        "unique_problems_with_publication": 157,
+        "published_live_catalog": 158,
+        "majors_live_catalog": 3,
+        "live_major_cvr_pct": 1.29,
+        "published_discovery_cohort": 166,
+        "majors_discovery_cohort": 5,
+        "cohort_major_cvr_pct": 2.16
+      },
+      {
+        "era": "v5",
+        "date_range": "2026-12-15 to 2026-12-24",
+        "unique_attempted": 142,
+        "proof_or_research_stage_attempted": 142,
+        "unique_problems_with_publication": 111,
+        "published_live_catalog": 119,
+        "majors_live_catalog": 65,
+        "live_major_cvr_pct": 45.77,
+        "published_discovery_cohort": 111,
+        "majors_discovery_cohort": 63,
+        "cohort_major_cvr_pct": 44.37
+      }
+    ],
+    "notes": "Counts unique problems attempted across v1..v5 ledgers (excluding zero-compute pre-screens uniformly). Problem-level publish hit rate counts distinct problems with >=1 published result (avoiding v1 multi-note >100%). Discovery cohort credits 8 Dec 11-12 v4 papers (incl. 2 Majors) later polished on Dec 24 back to v4."
   }
 }

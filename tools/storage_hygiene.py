@@ -5,7 +5,7 @@ Long autonomous research runs accumulate gigabytes of temporary build caches
 and solver scratch, and on Linux / WSL2 hosts a RAM-backed `/tmp` tmpfs can
 silently starve Lean 4 or SAT solvers of memory.
 
-Defaults to `--dry-run` (read-only). Pass `--execute` to actually remove
+Read-only by default (`--dry-run`). Pass `--execute` to actually remove
 disposable scratch subdirectories ONLY inside campaigns whose `PLAN.md`
 declares `status: done` or `status: stopped`. Never follows symlinks and
 strictly skips any `--protect` campaign slugs.
@@ -23,7 +23,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any, Dict, List, Set
+from typing import Any, Dict, List, Set, Tuple
 
 DEFAULT_SCRATCH_NAMES = (".scratch", ".work", "work", "scratch", "tmp")
 
@@ -75,7 +75,7 @@ def scan_and_prune(
         for plan in sorted(campaigns_dir.glob("*/PLAN.md")):
             camp = plan.parent
             slug = camp.name
-            if slug in protected:
+            if slug in protected or camp.is_symlink():
                 continue
             status = plan_status(plan)
             if status not in {"done", "stopped"}:
@@ -85,18 +85,18 @@ def scan_and_prune(
                 if sd.is_dir() and not sd.is_symlink():
                     sz = dir_size_bytes(sd)
                     if sz >= min_bytes:
+                        if execute:
+                            shutil.rmtree(sd, ignore_errors=True)
                         candidates.append(
                             {
                                 "slug": slug,
                                 "status": status,
                                 "path": str(sd),
                                 "bytes": sz,
-                                "removed": execute,
+                                "removed": execute and not sd.exists(),
                             }
                         )
                         pruned_bytes += sz
-                        if execute:
-                            shutil.rmtree(sd, ignore_errors=True)
 
     return {
         "campaigns_dir": str(campaigns_dir),
@@ -114,7 +114,9 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--campaigns-dir", type=Path, required=True, help="Root directory containing campaign folders with PLAN.md")
     parser.add_argument("--min-mb", type=float, default=50.0, help="Minimum scratch directory size in MiB to prune (default 50)")
     parser.add_argument("--protect", action="append", default=[], help="Campaign slug to never prune (repeatable)")
-    parser.add_argument("--execute", action="store_true", help="Actually delete candidate scratch dirs (default is dry-run)")
+    mode_group = parser.add_mutually_exclusive_group()
+    mode_group.add_argument("--dry-run", action="store_true", help="List candidates without deleting anything (default)")
+    mode_group.add_argument("--execute", action="store_true", help="Actually delete candidate scratch dirs")
     parser.add_argument("--fstrim", action="store_true", help="Run `fstrim -v /` after pruning (only with --execute)")
     args = parser.parse_args(argv)
 
@@ -132,6 +134,8 @@ def main(argv: List[str] | None = None) -> int:
     )
     for item in res["candidates"]:
         print(f"  - {item['path']} ({item['bytes'] / (1024 ** 2):.1f} MiB, status={item['status']})")
+        if args.execute and not item["removed"]:
+            print(f"    [WARN] could not fully remove {item['path']}", file=sys.stderr)
 
     if args.fstrim and args.execute:
         try:

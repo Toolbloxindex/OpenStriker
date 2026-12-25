@@ -11,6 +11,9 @@ prints a unified PASS/FAIL scorecard:
   4. Rendered PDF text hygiene (`gates/visual_pdf_gate.py`) on `paper.pdf`
      (if present and Poppler `pdftotext` is installed)
 
+The Lean step only scans source text. It does not build the project, so a pass here
+does not mean the proofs compile: run `gates/lean4/check_lean_project.sh` for that.
+
 Usage:
     python3 tools/preflight_release.py examples/worked_lp_dual_certificate
     python3 tools/preflight_release.py /path/to/paper-dir --no-house-style
@@ -30,7 +33,8 @@ GATES = REPO_ROOT / "gates"
 
 
 def _run_cmd(cmd: List[str], cwd: Path | None = None) -> Tuple[int, str]:
-    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=180)
+    # zero_float_audit.py enforces its own 120 s limit on each of its two replays.
+    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300)
     out = (proc.stdout + "\n" + proc.stderr).strip()
     return proc.returncode, out
 
@@ -46,6 +50,22 @@ def run_preflight(
 
     def _record(name: str, status: str, detail: str) -> None:
         checks.append({"gate": name, "status": status, "detail": detail})
+
+    # 0. Reject untouched OpenStriker scaffold templates
+    template_hits: List[str] = []
+    candidate_files = sorted(
+        set(list(paper_dir.glob("*.tex")) + list(paper_dir.glob("verify*.py")) + [paper_dir / "STATEMENT_CHECK.md"])
+    )
+    for cf in candidate_files:
+        if cf.is_file() and "OPENSTRIKER_TEMPLATE" in cf.read_text(encoding="utf-8", errors="replace"):
+            template_hits.append(cf.name)
+    if template_hits:
+        _record(
+            "template_placeholder_check",
+            "FAIL",
+            f"Untouched scaffold markers (OPENSTRIKER_TEMPLATE) found in: {', '.join(template_hits)}. "
+            "Replace placeholder checks and template prose before release.",
+        )
 
     # 1. Manuscript LaTeX lint
     tex_candidates = sorted(paper_dir.glob("*.tex"))
@@ -77,6 +97,7 @@ def run_preflight(
     if lean_files:
         rc, out = _run_cmd([sys.executable, str(GATES / "lean4" / "scan_lean_bans.py"), str(paper_dir)])
         _record("lean4_ban_scan", "PASS" if rc == 0 else "FAIL", out)
+        _record("lean4_kernel_build", "SKIP", "Not run here. Use gates/lean4/check_lean_project.sh for the build and axiom audit")
 
         stmt = paper_dir / "STATEMENT_CHECK.md"
         if not stmt.is_file():

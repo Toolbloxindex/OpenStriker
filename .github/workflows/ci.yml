@@ -5,34 +5,49 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.12"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python-version }}
       - name: Run unit tests
         run: python3 -m unittest discover -s tests -v
-      - name: Verify bundled gate examples, worked STEM demo, and metrics JSON
+      - name: Run the README quickstart
+        run: |
+          python3 harness.py --question examples/question.txt --workspace ./demo-work \
+            --rounds 2 --seconds 30 -- python3 "$PWD/examples/demo.py"
+          python3 supervisor.py examples/supervisor.json
+          python3 supervisor.py examples/short.json
+          python3 portfolio.py --deep examples/supervisor.json --short examples/short.json
+          python3 tools/preflight_release.py examples/worked_lp_dual_certificate
+          python3 examples/worked_lp_dual_certificate/run_mutations.py
+      - name: Run the bundled gate examples
         run: |
           python3 gates/zero_float_audit.py --replay examples/sample_exact_verifier.py
           python3 gates/manuscript_lint.py examples/sample_paper.tex
           python3 gates/catalog_hygiene.py examples/sample_catalog.json
           python3 gates/lean4/scan_lean_bans.py gates/lean4/Audit.lean
-          python3 tools/preflight_release.py examples/worked_lp_dual_certificate
-          python3 examples/worked_lp_dual_certificate/run_mutations.py
           python3 -c 'import json; json.load(open("data/december_2026_metrics.json"))'
+      - name: Check shell script syntax
+        run: for f in $(git ls-files '*.sh'); do bash -n "$f"; done
       - name: Verify zero em dashes in repository
         run: |
           python3 - <<'PY'
-          import pathlib
-          root = pathlib.Path(".")
+          import pathlib, subprocess
           bad = [
-              p.as_posix()
-              for p in sorted(root.rglob("*"))
-              if ".git" not in p.parts and p.is_file() and "\u2014" in p.read_text(encoding="utf-8", errors="replace")
+              p
+              for p in subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+              if pathlib.Path(p).is_file() and chr(0x2014) in pathlib.Path(p).read_text(encoding="utf-8", errors="replace")
           ]
           if bad:
               raise SystemExit(f"Literal em dash found in: {bad}")

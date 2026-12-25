@@ -3,6 +3,7 @@ import argparse
 from datetime import datetime, timezone
 import json
 from pathlib import Path
+import sys
 
 
 def lane_status(config_path):
@@ -31,8 +32,11 @@ if __name__ == "__main__":
     parser.add_argument("--deep", required=True, type=Path, help="Deep supervisor configuration")
     parser.add_argument("--short", required=True, type=Path, help="Short supervisor configuration")
     args = parser.parse_args()
-    deep_workspace, deep = lane_status(args.deep.resolve())
-    short_workspace, short = lane_status(args.short.resolve())
+    try:
+        deep_workspace, deep = lane_status(args.deep.resolve())
+        short_workspace, short = lane_status(args.short.resolve())
+    except (OSError, ValueError, KeyError) as exc:
+        sys.exit(f"Could not read lane state: {exc!r}")
     if deep_workspace == short_workspace:
         parser.error("Deep and short need separate workspaces")
     print(json.dumps({"sampled_at": datetime.now(timezone.utc).isoformat(),

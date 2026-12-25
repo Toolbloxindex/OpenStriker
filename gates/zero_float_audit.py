@@ -3,15 +3,22 @@
 
 Enforces exact-arithmetic verification standards without third-party dependencies:
 1. Static AST ban on:
-   - float literals (e.g. 0.5, 1e-6)
-   - float() calls
+   - float and complex literals (e.g. 0.5, 1e-6, 2j)
+   - any use of `float` or `complex` names (including aliases like `f = float`)
    - true division '/' (ast.Div); use fractions.Fraction, integer '//', or integer scaling
+   - negative constant exponents (e.g. `2 ** -1` or two-argument `pow(2, -1)`); 3-argument modular `pow(a, -1, mod)` stays allowed
    - floating-point modules (math, cmath, numpy, scipy, mpmath, statistics, decimal unless allowed)
    - bare `assert` statements (which disappear under `python3 -O`; raise explicit errors instead)
 2. Optional `--replay` mode:
    - Executes the verifier under BOTH `python3 -I -B` and `python3 -I -B -O`
    - Enforces a configurable POSIX RLIMIT_AS memory cap (default 240 MB)
    - Verifies both exit 0 and produce byte-identical stdout SHA-256 digests
+
+A clean result means no forbidden float syntax was found and both replays agree. It is
+not a proof that the verifier checks the right statement: that is what the mutation
+controls and the blind re-implementation are for. Dynamic float production through
+runtime-negative exponents (e.g. `2 ** k` for variable `k < 0`) or helpers imported
+from another local file is not detected statically.
 
 Exit status 0 if clean, 1 if any violation or replay failure occurs.
 """
@@ -39,6 +46,15 @@ DEFAULT_BANNED_MODULES = {
 ALLOWED_MATH_EXACT = {"isqrt", "gcd", "lcm", "comb", "perm", "factorial", "prod"}
 
 
+def _is_negative_constant(node: ast.AST) -> bool:
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)) and not isinstance(node.value, bool):
+        return node.value < 0
+    if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
+        operand = node.operand
+        return isinstance(operand, ast.Constant) and isinstance(operand.value, (int, float)) and not isinstance(operand.value, bool) and operand.value > 0
+    return False
+
+
 def audit_ast(
     path: Path,
     *,
@@ -54,7 +70,7 @@ def audit_ast(
         banned.add("decimal")
 
     for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, float):
+        if isinstance(node, ast.Constant) and isinstance(node.value, (float, complex)):
             errors.append(f"{path.name}:{node.lineno}: float literal forbidden ({node.value!r})")
         elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Div):
             errors.append(
@@ -63,8 +79,26 @@ def audit_ast(
             )
         elif isinstance(node, ast.AugAssign) and isinstance(node.op, ast.Div):
             errors.append(f"{path.name}:{node.lineno}: augmented true division '/=' forbidden")
-        elif isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "float":
-            errors.append(f"{path.name}:{node.lineno}: float() conversion forbidden")
+        elif isinstance(node, ast.BinOp) and isinstance(node.op, ast.Pow) and _is_negative_constant(node.right):
+            errors.append(
+                f"{path.name}:{node.lineno}: negative exponent '**' produces float; use Fraction(1, base ** k)"
+            )
+        elif isinstance(node, ast.AugAssign) and isinstance(node.op, ast.Pow) and _is_negative_constant(node.value):
+            errors.append(f"{path.name}:{node.lineno}: negative augmented exponent '**=' produces float")
+        elif (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id == "pow"
+            and len(node.args) == 2
+            and not node.keywords
+            and _is_negative_constant(node.args[1])
+        ):
+            errors.append(
+                f"{path.name}:{node.lineno}: two-argument pow() with negative exponent produces float; "
+                "use Fraction(1, base ** k) or 3-argument modular pow(a, -1, mod)"
+            )
+        elif isinstance(node, ast.Name) and node.id in {"float", "complex"}:
+            errors.append(f"{path.name}:{node.lineno}: reference to '{node.id}' forbidden in exact verifiers")
         elif isinstance(node, ast.Assert) and not allow_asserts:
             errors.append(
                 f"{path.name}:{node.lineno}: bare `assert` forbidden (skipped under python3 -O); "
@@ -92,7 +126,11 @@ def audit_ast(
 
 def _set_mem_limit(limit_bytes: int):
     def _preexec():
-        resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+        try:
+            resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+        except (ValueError, OSError):
+            if sys.platform != "darwin":  # macOS does not support lowering RLIMIT_AS
+                raise
     return _preexec
 
 
@@ -100,16 +138,22 @@ def replay_dual_mode(path: Path, *, mem_mb: int = 240, timeout: int = 120) -> tu
     limit_bytes = mem_mb * 1024 * 1024
     notes: list[str] = []
     digests: list[str] = []
+    if sys.platform == "darwin":
+        notes.append("  NOTE: macOS does not enforce RLIMIT_AS; the memory cap was not applied")
 
     for mode, flags in (("normal", ["-I", "-B"]), ("optimized", ["-I", "-B", "-O"])):
         t0 = time.monotonic()
-        proc = subprocess.run(
-            [sys.executable, *flags, str(path)],
-            cwd=path.parent,
-            capture_output=True,
-            timeout=timeout,
-            preexec_fn=_set_mem_limit(limit_bytes),
-        )
+        try:
+            proc = subprocess.run(
+                [sys.executable, *flags, str(path)],
+                cwd=path.parent,
+                capture_output=True,
+                timeout=timeout,
+                preexec_fn=_set_mem_limit(limit_bytes),
+            )
+        except subprocess.TimeoutExpired:
+            notes.append(f"  ERROR: {mode} replay exceeded {timeout}s (raise --timeout if this is expected)")
+            return False, notes
         elapsed = time.monotonic() - t0
         sha = hashlib.sha256(proc.stdout).hexdigest()
         notes.append(f"  [{mode}] exit={proc.returncode} time={elapsed:.2f}s stdout_sha256={sha[:16]}")
@@ -126,7 +170,7 @@ def replay_dual_mode(path: Path, *, mem_mb: int = 240, timeout: int = 120) -> tu
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("scripts", nargs="+", type=Path, help="Python verification script(s) to audit")
     ap.add_argument("--allow-decimal", action="store_true", help="Permit stdlib decimal module (use with explicit rounding only)")
     ap.add_argument("--allow-asserts", action="store_true", help="Permit bare assert statements")
@@ -142,7 +186,10 @@ def main(argv: list[str] | None = None) -> int:
             print(f"[MISS] {p}")
             failed += 1
             continue
-        errors = audit_ast(p, allow_decimal=args.allow_decimal, allow_asserts=args.allow_asserts)
+        try:
+            errors = audit_ast(p, allow_decimal=args.allow_decimal, allow_asserts=args.allow_asserts)
+        except (SyntaxError, ValueError) as exc:
+            errors = [f"{p.name}: cannot parse: {exc}"]
         if errors:
             print(f"[FAIL] {p} (ast_errors={len(errors)})")
             for e in errors:

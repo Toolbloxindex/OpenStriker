@@ -31,7 +31,7 @@ Fast pre-screening and mid-run literature checks killed numerous ambitious runs 
 ## 5. Operational Incidents (`tmpfs` RAM Bleed & Duplicate Process Spawns)
 
 - **RAM-backed `/tmp` growth:** Heavy solver scratch files written to `/tmp` expanded to `5.1 GiB (40% of tmpfs)`, eating host RAM. Moving solver scratch to disk-backed `TMPDIR=/var/tmp` eliminated the issue completely.
-- **Parallel Lean OOM risk:** Restricting all Lean builds to `lake build -j 1` prevented multi-core Mathlib elaboration from colliding with active agents on 25 GiB RAM.
+- **Parallel Lean OOM risk:** Restricting all Lean builds to single-threaded elaboration (`LEAN_NUM_THREADS=1 lake build`) prevented multi-core Mathlib elaboration from colliding with active agents on 25 GiB RAM.
 - **Duplicate process spawns:** A shell retry race briefly spawned two concurrent model processes targeting the same output file 19 seconds apart. Enforcing `fcntl.flock` workspace locks (as in `harness.py` and `supervisor.py`) prevents concurrent corruption cleanly.
 
 ## 6. Real Specialist Feedback That Upgraded Our Workflow

@@ -1,6 +1,5 @@
 [Unit]
 Description=OpenStriker Production Operations & Output-Collapse Alarm Check
-After=network-online.target
 
 [Service]
 Type=oneshot
@@ -11,5 +10,7 @@ ExecStart=/usr/bin/python3 %h/OpenStriker/tools/ops_alarms.py \
   --disk-path / \
   --min-disk-gib 5 \
   --min-mem-gib 3 \
+  --systemd-scope user \
+  --systemd-glob 'research@*' \
   --repeat-hours 6
 SuccessExitStatus=0 10

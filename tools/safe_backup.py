@@ -21,7 +21,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 EXCLUDED_DIRS = {
     ".git",
@@ -129,7 +129,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     p.add_argument("--source", action="append", required=True, help="Source directory or file to back up (repeatable)")
     p.add_argument("--dest", required=True, help="Destination backup directory (optionally a Git repo)")
     p.add_argument("--max-mb", type=float, default=5.0, help="Skip files larger than this size in MB (default: 5.0)")
-    p.add_argument("--execute", action="store_true", help="Actually copy files (default is read-only dry-run)")
+    mode_group = p.add_mutually_exclusive_group()
+    mode_group.add_argument("--dry-run", action="store_true", help="Scan and report without copying (default)")
+    mode_group.add_argument("--execute", action="store_true", help="Actually copy files")
     p.add_argument("--git-commit", action="store_true", help="Stage and commit inside --dest if it is a Git repo")
     p.add_argument("--git-push", action="store_true", help="Push commit after --git-commit")
     p.add_argument("--json", action="store_true", help="Print machine-readable JSON summary")

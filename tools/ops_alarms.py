@@ -4,7 +4,7 @@
 Zero-dependency server-side alarm evaluator distilled from OpenStriker's
 production incident stack (episode cooldown deduplication, watch.ack glob
 suppression, host memory/disk/heartbeat checks, quota-floor episodes, and
-S175 output-drop / lane-waste / supply-exhausted production checks).
+output-drop / lane-waste / supply-exhausted production checks).
 
 Exits with code 0 when healthy (or all active alarms are within cooldown or
 acknowledged), and exits with code 10 with a structured JSON payload on stdout
@@ -174,6 +174,8 @@ def check_quota(quota_path: Optional[Path], floor_pct: float) -> Tuple[Dict[str,
             }
         }, None
 
+    if not isinstance(data, dict):
+        data = {}
     levels: List[float] = []
     if isinstance(data.get("windows"), list):
         for w in data["windows"]:
@@ -185,7 +187,12 @@ def check_quota(quota_path: Optional[Path], floor_pct: float) -> Tuple[Dict[str,
         levels.append(float(data["remaining_pct"]))
 
     if not levels:
-        return {}, None
+        return {
+            "quota_unreadable": {
+                "level": "warn",
+                "message": f"No usable remaining percentage in quota file {quota_path}",
+            }
+        }, None
 
     limiting = min(levels)
     if limiting <= floor_pct:
@@ -198,12 +205,12 @@ def check_quota(quota_path: Optional[Path], floor_pct: float) -> Tuple[Dict[str,
     return {}, limiting
 
 
-def check_systemd_units(globs: Sequence[str]) -> Dict[str, Dict[str, Any]]:
+def check_systemd_units(globs: Sequence[str], scope: str = "system") -> Dict[str, Dict[str, Any]]:
     found: Dict[str, Dict[str, Any]] = {}
     for pattern in globs:
         try:
             proc = subprocess.run(
-                ["systemctl", "list-units", "--failed", "--plain", "--no-legend", pattern],
+                ["systemctl", f"--{scope}", "list-units", "--failed", "--plain", "--no-legend", pattern],
                 capture_output=True,
                 text=True,
                 timeout=15,
@@ -256,7 +263,7 @@ def evaluate_production_ledger(
     idle_stall_minutes: float = 30.0,
     quota_above_floor: bool = True,
 ) -> Dict[str, Dict[str, Any]]:
-    """Evaluate S175/S189 production-drop, lane-waste, supply, and idle alarms."""
+    """Evaluate production-drop, lane-waste, supply, and idle alarms."""
     normalized: List[Dict[str, Any]] = []
     for raw in events:
         if "_ts" in raw and isinstance(raw["_ts"], (int, float)):
@@ -298,7 +305,7 @@ def evaluate_production_ledger(
     running_workers = int(latest_pool.get("running", 0)) if latest_pool else 0
     eligible_pool = latest_pool.get("eligible") if latest_pool else None
 
-    # 1a. Output collapse (S175 + S189 low-median guard)
+    # 1a. Output collapse (the median guard keeps low-volume labs from false alarms)
     wins_last_3h = sum(int(e.get("count", 1)) for e in wins if 0.0 <= now - e["_ts"] <= WINDOW_3H)
     if running_workers >= 4 and wins_last_3h == 0:
         found["production_drop:zero_in_3h"] = {
@@ -433,7 +440,9 @@ def deliver_notifications(
     timeout: int = 15,
 ) -> List[str]:
     errors: List[str] = []
-    body = json.dumps(payload, indent=2).encode("utf-8")
+    summary = "\n".join(f"[{a.get('level')}] {a.get('key')}: {a.get('message')}" for a in payload.get("fired", []))
+    # Slack reads "text" and Discord reads "content" (2,000 character limit).
+    body = json.dumps({**payload, "text": summary, "content": summary[:1900]}, indent=2).encode("utf-8")
 
     if webhook_url:
         req = urllib.request.Request(
@@ -493,7 +502,7 @@ def run_check(args: argparse.Namespace, now: Optional[float] = None) -> int:
         )
         current.update(quota_alarms)
         if args.systemd_glob:
-            current.update(check_systemd_units(args.systemd_glob))
+            current.update(check_systemd_units(args.systemd_glob, args.systemd_scope))
         if args.ledger:
             events = load_ledger(Path(args.ledger))
             current.update(
@@ -537,11 +546,6 @@ def run_check(args: argparse.Namespace, now: Optional[float] = None) -> int:
             repeat_seconds=args.repeat_hours * HOUR,
             acks=acks,
         )
-        new_state["initialized"] = True
-        tmp = state_path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(new_state, indent=2) + "\n", encoding="utf-8")
-        tmp.replace(state_path)
-
         payload: Dict[str, Any] = {
             "event": "OPS_ALARM" if fired else "healthy",
             "timestamp_utc": _utc_iso(ts),
@@ -556,11 +560,20 @@ def run_check(args: argparse.Namespace, now: Optional[float] = None) -> int:
             )
             if delivery_errors:
                 payload["delivery_errors"] = delivery_errors
-            print(json.dumps(payload, indent=2))
-            return ALERT_EXIT_CODE
+                # Undelivered alarms must not enter cooldown: retry them on the next run.
+                previous = state.get("episodes", {})
+                for alarm in fired:
+                    if alarm["key"] in previous:
+                        new_state["episodes"][alarm["key"]] = previous[alarm["key"]]
+                    else:
+                        del new_state["episodes"][alarm["key"]]
 
+        new_state["initialized"] = True
+        tmp = state_path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(new_state, indent=2) + "\n", encoding="utf-8")
+        tmp.replace(state_path)
         print(json.dumps(payload, indent=2))
-        return 0
+        return ALERT_EXIT_CODE if fired else 0
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -576,6 +589,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--quota-json", default=None, help="Optional quota snapshot JSON path")
     p.add_argument("--quota-floor", type=float, default=5.0, help="Quota alarm floor percent (default 5.0)")
     p.add_argument("--systemd-glob", action="append", default=[], help="Failed systemd unit glob to watch (repeatable)")
+    p.add_argument(
+        "--systemd-scope",
+        choices=("system", "user"),
+        default="system",
+        help="Which systemd manager --systemd-glob queries (use 'user' for units installed with systemctl --user)",
+    )
     p.add_argument("--ledger", default=None, help="Optional JSONL production ledger (win/run/pool events)")
     p.add_argument("--min-median", type=float, default=5.0, help="Min trailing 6h median before drop alerts (default 5)")
     p.add_argument("--waste-hours", type=float, default=10.0, help="Worker-hours with 0 wins in 12h before lane_waste")

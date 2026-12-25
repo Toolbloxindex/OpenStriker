@@ -24,9 +24,12 @@ from typing import Dict, List, Tuple
 
 FORBIDDEN_TEXT_PATTERNS: List[Tuple[str, str]] = [
     (r"\u2014", "Literal em dash (U+2014) rendered in PDF text"),
-    (r"\[\?\]", "Unresolved citation marker [?] in rendered PDF"),
+    (r"\[\?\]|\?\?", "Unresolved citation or reference marker ([?] or ??) in rendered PDF"),
     (r"(?i)\b(?:hostile\s+striker|codex\s+exec|claude\s+co-?lead|blind\s+referee\s+prompt)\b", "Internal harness jargon leaked into PDF"),
-    (r"(?i)/var/lib/research|/etc/secrets|C:\\\\Users\\\\", "Local filesystem path leaked into PDF"),
+    (
+        r"(?i)/var/lib/research|/etc/secrets|C:\\Users\\|(?<![\w./])/(?:home|Users|root|var/tmp|tmp)/[\w.-]+",
+        "Local filesystem path leaked into PDF",
+    ),
 ]
 
 
@@ -65,14 +68,14 @@ def render_key_pages(pdf_path: Path, render_dir: Path, pages: int, dpi: int = 15
     targets = sorted({1, min(2, pages), pages})
     rendered: List[Path] = []
     for page in targets:
-        prefix = render_dir / f"{pdf_path.stem}-p{page}"
+        png = render_dir / f"{pdf_path.stem}-p{page}.png"
         subprocess.run(
-            ["pdftoppm", "-png", "-r", str(dpi), "-f", str(page), "-l", str(page), "-singlefile", str(pdf_path), str(prefix)],
+            ["pdftoppm", "-png", "-r", str(dpi), "-f", str(page), "-l", str(page), "-singlefile", str(pdf_path), str(png)[: -len(".png")]],
             check=True,
             capture_output=True,
             timeout=30,
         )
-        rendered.append(prefix.with_suffix(".png"))
+        rendered.append(png)
     return rendered
 
 

@@ -9,11 +9,12 @@ Workflow:
   1. `prepare`: Cryptographically randomizes two candidate outputs into A.md /
      B.md (`secrets.randbelow(2)`), strips identifying model names & local
      paths, writes `judge_prompt.md` with the 5-axis rubric, and stores the
-     hidden mapping in `reveal.json`.
+     hidden mapping NEXT TO the bundle in `<out>.reveal.json`, so a judge
+     agent working inside the bundle does not see it.
   2. Run any independent judge model on `judge_prompt.md` + `task.md` +
      `reference.md` + `A.md` + `B.md`, saving its raw JSON output to `verdict.json`.
   3. `score`: Validates all five integer scores (0-5) per candidate, decodes
-     A/B back to real candidate labels via `reveal.json`, computes the winner
+     A/B back to real candidate labels via the reveal file, computes the winner
      by `(correctness, total_score)`, and prints a clean comparison JSON.
 
 Usage:
@@ -37,7 +38,10 @@ from typing import Any, Dict, List, Tuple
 AXES: Tuple[str, ...] = ("correctness", "soundness", "usefulness", "calibration", "clarity")
 
 DEFAULT_REDACT_PATTERNS: Tuple[re.Pattern[str], ...] = (
-    re.compile(r"(?i)\b(?:gpt-[0-9.a-z-]+|claude-[0-9.a-z-]+|gemini-[0-9.a-z-]+|o[134]-(?:mini|pro|high))\b"),
+    re.compile(
+        r"(?i)\b(?:chatgpt|gpt|claude|gemini|codex)(?:[- ](?:opus|sonnet|haiku|fable|pro|flash|ultra|mini|codex|\d[\w.]*)|-[\w.]+)*\b"
+        r"|\b(?:openai|anthropic|google deepmind)\b|\bo[134]-(?:mini|pro|high)\b"
+    ),
     re.compile(r"(?i)\b(?:xhigh|high|medium|low)\s+(?:effort|reasoning)\b"),
     re.compile(r"(?:/home/[^/\s]+|/Users/[^/\s]+|/var/tmp/[^/\s]+)/"),
 )
@@ -67,10 +71,17 @@ def redact_text(text: str, extra_terms: List[str] | None = None) -> str:
     out = text
     for rx in DEFAULT_REDACT_PATTERNS:
         out = rx.sub("[redacted]", out)
-    for term in extra_terms or []:
-        if term:
-            out = re.sub(re.escape(term), "[redacted]", out, flags=re.IGNORECASE)
+    # Whole words only, longest first: replacing "high" inside "xhigh" would leave "x[redacted]"
+    # and give the candidate away.
+    for term in sorted(filter(None, extra_terms or []), key=len, reverse=True):
+        out = re.sub(rf"(?<!\w){re.escape(term)}(?!\w)", "[redacted]", out, flags=re.IGNORECASE)
     return out
+
+
+def reveal_path(judge_dir: Path) -> Path:
+    """Location of the hidden A/B mapping: beside the bundle, never inside it."""
+    judge_dir = judge_dir.resolve()
+    return judge_dir.with_name(judge_dir.name + ".reveal.json")
 
 
 def prepare_comparison(
@@ -84,6 +95,8 @@ def prepare_comparison(
     force_order: bool = False,
 ) -> Dict[str, str]:
     """Create a blinded comparison folder and return the hidden A/B mapping."""
+    if cand_a[0] == cand_b[0]:
+        raise ValueError("Candidate names must differ")
     out_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
     pair = [cand_a, cand_b]
     if not force_order and secrets.randbelow(2) == 1:
@@ -100,7 +113,9 @@ def prepare_comparison(
         cleaned = redact_text(src_path.read_text(encoding="utf-8", errors="replace"), extra_terms=terms)
         (out_dir / f"{label}.md").write_text(cleaned, encoding="utf-8")
 
-    (out_dir / "reveal.json").write_text(json.dumps(mapping, indent=2) + "\n", encoding="utf-8")
+    hidden = reveal_path(out_dir)
+    hidden.write_text(json.dumps(mapping, indent=2) + "\n", encoding="utf-8")
+    hidden.chmod(0o600)
     return mapping
 
 
@@ -110,7 +125,7 @@ def decode_verdict(judge_dir: Path, raw_json_text: str) -> Dict[str, Any]:
     if cleaned.startswith("```"):
         cleaned = cleaned.split("\n", 1)[1].rsplit("```", 1)[0].strip()
     result = json.loads(cleaned)
-    mapping = json.loads((judge_dir / "reveal.json").read_text(encoding="utf-8"))
+    mapping = json.loads(reveal_path(judge_dir).read_text(encoding="utf-8"))
 
     totals: Dict[str, int] = {}
     ranks: Dict[str, Tuple[int, int]] = {}
@@ -180,7 +195,7 @@ def main(argv: List[str] | None = None) -> int:
                 cand_b=(args.cand_b_name, args.cand_b_file),
                 redact_terms=args.redact,
             )
-            print(f"[PASS] Prepared blinded bundle at {args.out} (mapping hidden in reveal.json)")
+            print(f"[PASS] Prepared blinded bundle at {args.out} (mapping hidden in {reveal_path(args.out)})")
             return 0
         decoded = decode_verdict(args.judge_dir, args.verdict_file.read_text(encoding="utf-8"))
         print(json.dumps(decoded, indent=2))

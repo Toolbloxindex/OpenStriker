@@ -48,7 +48,10 @@ def run(args):
     store = workspace / ".research"
     store.mkdir(parents=True, exist_ok=True)
     with (store / "lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise ValueError(f"Another runner already holds {store / 'lock'}") from None
         target = store / "question.txt"
         if target.exists() and target.read_text() != question:
             raise ValueError("Use a separate workspace for a different question")
@@ -58,14 +61,25 @@ def run(args):
         previous = json.loads(history[-1].read_text()) if history else {}
         sequence = int(history[-1].stem.split("-")[1]) if history else 0
         write_current(workspace, question, sequence, previous)
-        if previous.get("status") in ("candidate", "blocked"):
+        if previous.get("status") == "blocked":
             print(previous["status"], previous["handoff"])
             return
+        if previous.get("status") == "candidate" and not args.retry_feedback:
+            print(previous["status"], previous["handoff"])
+            return
+        if args.retry_feedback:
+            handoff_seed = (
+                f"Previous candidate failed verification:\n{args.retry_feedback}\n\n"
+                f"Prior handoff: {previous.get('handoff', '')}"
+            ).strip()
+        else:
+            handoff_seed = previous.get("handoff", "First round.")
         for number in range(sequence + 1, sequence + args.rounds + 1):
             prompt = Path(__file__).with_name("assignment.txt").read_text().format(
-                question=question, number=number, handoff=previous.get("handoff", "First round."))
+                question=question, number=number, handoff=handoff_seed)
             previous = run_round(args.agent, workspace, prompt, args.seconds,
                                  store / f"round-{number:08d}.stderr")
+            handoff_seed = previous["handoff"]
             pending = store / "pending.tmp"
             pending.write_text(json.dumps(previous, ensure_ascii=False) + "\n")
             pending.replace(store / f"round-{number:08d}.json")
@@ -77,11 +91,13 @@ def run(args):
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument("--question", type=Path, required=True)
-    cli.add_argument("--workspace", type=Path, required=True)
-    cli.add_argument("--rounds", type=int, default=1)
-    cli.add_argument("--seconds", type=int, default=300)
-    cli.add_argument("agent", nargs=argparse.REMAINDER)
+    cli.add_argument("--question", type=Path, required=True, help="Text file stating the problem")
+    cli.add_argument("--workspace", type=Path, required=True, help="Agent working directory; checkpoints go in .research/")
+    cli.add_argument("--rounds", type=int, default=1, help="Maximum rounds for this invocation (default 1)")
+    cli.add_argument("--seconds", type=int, default=300, help="Time limit per round (default 300)")
+    cli.add_argument("--retry-feedback", default="", help="Verifier failure summary enabling a retry round after a rejected candidate")
+    cli.add_argument("agent", nargs=argparse.REMAINDER, metavar="-- agent ...",
+                     help="Command that reads the prompt on stdin and prints one JSON object")
     args = cli.parse_args()
     if args.agent[:1] == ["--"]:
         args.agent = args.agent[1:]

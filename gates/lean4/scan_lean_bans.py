@@ -4,7 +4,11 @@
 Plain `grep -E '\\b(sorry|native_decide)\\b'` produces false positives whenever
 a Lean 4 docstring or block comment states "zero sorry" or "zero native_decide".
 This scanner strips nested `/- ... -/` block comments, `-- ...` line comments,
-and double-quoted string literals while preserving exact 1-based line numbers.
+string literals (including raw `r"..."` / `r#"..."#`), and the character literals
+`'"'` and `'\\"'` while preserving exact 1-based line numbers.
+
+This is a source scan, not a proof check. Only a kernel build plus `#print axioms`
+(see check_lean_project.sh) shows what a theorem actually depends on.
 
 Usage:
     python3 gates/lean4/scan_lean_bans.py <file_or_dir> [--json]
@@ -19,8 +23,14 @@ import sys
 from pathlib import Path
 from typing import Dict, List, Tuple
 
-TOKEN_RE = re.compile(r"\b(sorry|admit|native_decide|unsafe)\b|implemented_by")
-AXIOM_RE = re.compile(r"^\s*(?:private\s+|protected\s+)?axiom\b")
+# `decide +native`, `native := true`, and `bv_decide` trust the compiler exactly as
+# `native_decide` does, so they are banned alongside it.
+TOKEN_RE = re.compile(
+    r"\b(?:sorry|sorryAx|admit|native_decide|bv_decide|unsafe|axiom|ofReduceBool|ofReduceNat|trustCompiler)\b"
+    r"|implemented_by|debug\.skipKernelTC|\+native\b|\bnative\s*:=\s*true\b"
+)
+RAW_STRING_RE = re.compile(r'r(#*)"')
+QUOTE_CHAR_LITERALS = ("'\"'", "'\\\"'")
 
 
 def strip_lean_comments_and_strings(source: str) -> str:
@@ -28,7 +38,7 @@ def strip_lean_comments_and_strings(source: str) -> str:
 
     Newlines are preserved so line numbers match the original file exactly.
     Handles arbitrarily nested `/- ... -/` block comments, `--` line comments,
-    and escaped double-quoted string literals.
+    escaped and raw string literals, and double-quote character literals.
     """
     out: List[str] = []
     n = len(source)
@@ -96,6 +106,18 @@ def strip_lean_comments_and_strings(source: str) -> str:
             in_string = True
             out.append(" ")
             i += 1
+        elif ch == "'" and source.startswith(QUOTE_CHAR_LITERALS, i):
+            # Without this, the quote inside '"' would open a phantom string and hide real code.
+            width = 3 if source.startswith(QUOTE_CHAR_LITERALS[0], i) else 4
+            out.append(" " * width)
+            i += width
+        elif ch == "r" and not (i and (source[i - 1].isalnum() or source[i - 1] in "_'.")) and RAW_STRING_RE.match(source, i):
+            opener = RAW_STRING_RE.match(source, i)
+            closer = '"' + opener.group(1)
+            end = source.find(closer, opener.end())
+            end = n if end < 0 else end + len(closer)
+            out.append("".join("\n" if c == "\n" else " " for c in source[i:end]))
+            i = end
         else:
             out.append(ch)
             i += 1
@@ -110,12 +132,7 @@ def scan_lean_text(source: str, rel_path: str = "<memory>") -> List[Dict[str, ob
     hits: List[Dict[str, object]] = []
 
     for lineno, line in enumerate(cleaned.splitlines(), start=1):
-        matched_tokens: List[str] = []
-        for match in TOKEN_RE.finditer(line):
-            matched_tokens.append(match.group(0))
-        if AXIOM_RE.search(line):
-            matched_tokens.append("axiom")
-        for token in matched_tokens:
+        for token in TOKEN_RE.findall(line):
             hits.append(
                 {
                     "file": rel_path,
@@ -133,7 +150,8 @@ def iter_lean_files(target: Path) -> List[Path]:
         return [target]
     files: List[Path] = []
     for path in sorted(target.rglob("*.lean")):
-        if ".lake" in path.parts or ".git" in path.parts:
+        parts = path.relative_to(target).parts
+        if ".lake" in parts or ".git" in parts:
             continue
         if path.is_file():
             files.append(path)
@@ -154,7 +172,7 @@ def scan_path(target: Path) -> Tuple[int, List[Dict[str, object]]]:
 
 def main(argv: List[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Comment- and string-aware Lean 4 ban scanner (sorry, admit, native_decide, axiom, unsafe, implemented_by)."
+        description="Comment- and string-aware Lean 4 ban scanner (sorry, admit, native_decide and equivalents, axiom, unsafe, implemented_by)."
     )
     parser.add_argument("target", type=Path, help="Lean 4 file or project directory")
     parser.add_argument("--json", action="store_true", help="Emit JSON report")
@@ -165,6 +183,9 @@ def main(argv: List[str] | None = None) -> int:
         return 2
 
     files_scanned, hits = scan_path(args.target)
+    if files_scanned == 0:
+        print(f"[ERROR] No .lean files found under {args.target}; nothing was checked.", file=sys.stderr)
+        return 2
     if args.json:
         print(
             json.dumps(
@@ -187,7 +208,7 @@ def main(argv: List[str] | None = None) -> int:
             )
         else:
             print(
-                f"[PASS] Zero sorry / admit / native_decide / custom axiom / unsafe / implemented_by across {files_scanned} file(s)."
+                f"[PASS] Zero sorry / admit / native evaluation / custom axiom / unsafe / implemented_by across {files_scanned} file(s)."
             )
     return 1 if hits else 0
 

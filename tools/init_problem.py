@@ -106,6 +106,9 @@ title: {title}
         """#!/usr/bin/env python3
 \"\"\"Standalone zero-float exact certificate verifier skeleton.
 
+OPENSTRIKER_TEMPLATE: replace this placeholder check and remove this marker
+before running tools/preflight_release.py.
+
 Passes `python3 gates/zero_float_audit.py --replay verify_certificate.py`
 out of the box. Replace the placeholder check with your exact integer or
 fractions.Fraction verification logic (never use float, /, math, numpy, or
@@ -134,7 +137,8 @@ if __name__ == "__main__":
 
     _write(
         "paper.tex",
-        f"""\\documentclass[10pt,a4paper,reqno]{{amsart}}
+        f"""% OPENSTRIKER_TEMPLATE: replace template prose and remove this line before release.
+\\documentclass[10pt,a4paper,reqno]{{amsart}}
 
 \\usepackage[top=18.5mm,bottom=18.5mm,left=20mm,right=20mm]{{geometry}}
 \\usepackage[T1]{{fontenc}}
@@ -209,15 +213,18 @@ A.~Author, \\emph{{Original Paper Title}}, Journal or arXiv reference (Year).
     if stmt_tpl.is_file():
         _write("STATEMENT_CHECK.md", stmt_tpl.read_text(encoding="utf-8"))
     else:
-        _write("STATEMENT_CHECK.md", f"# Statement Check: {title}\n")
+        _write("STATEMENT_CHECK.md", f"<!-- OPENSTRIKER_TEMPLATE: fill in real declarations and remove this line before release. -->\n# Statement Check: {title}\n")
 
+    # The agent and verifier run inside ./runs, so the trusted verifier sits one level up,
+    # outside the agent's writable workspace.
     lane_cfg = {
         "question": "question.txt",
         "workspace": "./runs",
-        "rounds": 4,
+        "max_rounds": 4,
         "seconds": 900,
+        "interval_seconds": 60,
         "agent": ["python3", str(REPO_ROOT / "examples" / "demo.py")],
-        "verify": ["python3", "verify_certificate.py"],
+        "verify": ["python3", "../verify_certificate.py"],
     }
     _write("lane.json", json.dumps(lane_cfg, indent=2) + "\n")
     return created
@@ -229,8 +236,8 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--title", required=True, help="Working manuscript / problem title")
     parser.add_argument("--domain", default="math", choices=["math", "cs", "physics", "biology", "other"])
     parser.add_argument("--author", default="Author Name", help="Human author name for paper.tex")
-    parser.add_argument("--source", default="Exact primary citation (arXiv / DOI / Conjecture number)")
-    parser.add_argument("--baseline", default="Exact current best external bound or open status")
+    parser.add_argument("--source", default="Exact primary citation (arXiv / DOI / Conjecture number)", help="Citation where the problem is stated as open")
+    parser.add_argument("--baseline", default="Exact current best external bound or open status", help="Best known external result")
     parser.add_argument("--force", action="store_true", help="Overwrite existing files in dest")
     args = parser.parse_args(argv)
 
@@ -253,7 +260,10 @@ def main(argv: List[str] | None = None) -> int:
         print(f"  - {p.name}")
     print("\nNext steps:")
     print(f"  1. Edit {args.dest / 'question.txt'} and {args.dest / 'PLAN.md'} with exact citations & kill triggers.")
-    print(f"  2. Run preflight anytime: python3 tools/preflight_release.py {args.dest}")
+    print(f"  2. Replace the placeholder check in {args.dest / 'verify_certificate.py'}, then run")
+    print(f"     python3 tools/preflight_release.py {args.dest}")
+    print(f"  3. Point \"agent\" in {args.dest / 'lane.json'} at your adapter (it runs an offline demo until you do), then run")
+    print(f"     python3 supervisor.py {args.dest / 'lane.json'}")
     return 0
 
 

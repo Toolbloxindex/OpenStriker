@@ -1,8 +1,20 @@
+# Python
 __pycache__/
 *.pyc
+.venv/
+venv/
+
+# Harness state and quickstart workspaces
 .research/
 demo-work/
 demo-short/
+my-problem/
+
+# Credentials
+.env
+.env.*
+
+# LaTeX build files
 *.aux
 *.log
 *.out
@@ -10,3 +22,11 @@ demo-short/
 *.fls
 *.fdb_latexmk
 *.synctex.gz
+
+# Lean build cache
+.lake/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/

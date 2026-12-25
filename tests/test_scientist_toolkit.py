@@ -16,7 +16,7 @@ import preflight_release  # noqa: E402
 
 
 class TestScientistToolkit(unittest.TestCase):
-    def test_init_problem_scaffolds_and_passes_preflight(self):
+    def test_init_problem_scaffolds_and_requires_editing_before_preflight(self):
         with tempfile.TemporaryDirectory() as tmp:
             dest = Path(tmp) / "test-conjecture"
             created = init_problem.scaffold_problem(
@@ -26,9 +26,22 @@ class TestScientistToolkit(unittest.TestCase):
                 author="Test Scientist",
             )
             self.assertGreaterEqual(len(created), 6)
-            report = preflight_release.run_preflight(dest)
-            self.assertEqual(report["failed"], 0, msg=report)
-            self.assertGreaterEqual(report["passed"], 2)
+            untouched = preflight_release.run_preflight(dest)
+            self.assertGreaterEqual(untouched["failed"], 1, msg=untouched)
+            self.assertTrue(
+                any(c["gate"] == "template_placeholder_check" and c["status"] == "FAIL" for c in untouched["checks"]),
+                msg=untouched,
+            )
+
+            for fname in ("paper.tex", "verify_certificate.py", "STATEMENT_CHECK.md"):
+                p = dest / fname
+                p.write_text(
+                    "\n".join(line for line in p.read_text(encoding="utf-8").splitlines() if "OPENSTRIKER_TEMPLATE" not in line) + "\n",
+                    encoding="utf-8",
+                )
+            cleaned = preflight_release.run_preflight(dest)
+            self.assertEqual(cleaned["failed"], 0, msg=cleaned)
+            self.assertGreaterEqual(cleaned["passed"], 2)
 
     def test_blind_ab_judge_prepare_redact_and_decode(self):
         with tempfile.TemporaryDirectory() as tmp:

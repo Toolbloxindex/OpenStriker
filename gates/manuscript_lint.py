@@ -4,6 +4,7 @@
 Checks a .tex file (and optional sibling .log / .pdf) for:
 1. Em dashes (Unicode U+2014 or prose '---' outside comments/tables/rules).
 2. Internal lab/model vocabulary leaks (Stage N, Tier A/B/C/D, redteam, model names, etc.).
+   Model names inside \\thanks{...} are allowed, so a page-1 AI disclosure can name its tools.
 3. Macro/environment typos (e.g. missing spaces before \\begin{proof}).
 4. Monochrome amsart house-style enforcement (no custom \\definecolor, titlesec, fancyhdr,
    \\sffamily, or inline \\textcolor/\\color; single muted link color blue!55!black).
@@ -18,10 +19,10 @@ Exit status 0 if zero hard errors, 1 if any hard errors found, 2 on usage error.
 
 from __future__ import annotations
 
+import argparse
 import re
 import shutil
 import subprocess
-import sys
 from pathlib import Path
 
 LEAK_PATTERNS = [
@@ -30,7 +31,7 @@ LEAK_PATTERNS = [
     (r"\bredteam(?:er|ing|ed)?\b", "internal redteam jargon"),
     (r"\bcampaign\b", "internal campaign jargon"),
     (r"\bdirector\b", "internal director jargon"),
-    (r"\b(?:Claude|Gemini|Codex|GPT-[456]|ChatGPT|Anthropic|OpenAI)\b", "internal AI provider/model name leak"),
+    (r"\b(?:Claude|Gemini|Codex|GPT-[456]|ChatGPT|Anthropic|OpenAI)\b", "AI provider/model name in mathematical prose (name tools in the \\thanks disclosure)"),
 ]
 
 FORBIDDEN_STYLE_PATTERNS = [
@@ -62,6 +63,20 @@ def strip_tex_comments(text: str) -> list[tuple[int, str]]:
     return lines
 
 
+def thanks_line_numbers(uncommented: str) -> set[int]:
+    """Return 1-based line numbers covered by `\\thanks{...}` blocks."""
+    covered: set[int] = set()
+    for match in re.finditer(r"\\thanks\{", uncommented):
+        depth, pos = 1, match.end()
+        while pos < len(uncommented) and depth:
+            if uncommented[pos] in "{}" and uncommented[pos - 1] != "\\":
+                depth += 1 if uncommented[pos] == "{" else -1
+            pos += 1
+        first = uncommented.count("\n", 0, match.start()) + 1
+        covered.update(range(first, uncommented.count("\n", 0, pos) + 2))
+    return covered
+
+
 def lint_tex(
     tex_path: Path,
     *,
@@ -74,13 +89,15 @@ def lint_tex(
     lines = strip_tex_comments(text)
     uncommented = "\n".join(line for _, line in lines)
 
+    disclosure_lines = thanks_line_numbers(uncommented)
+
     for lineno, line in lines:
         if "\u2014" in line:
             errors.append(f"{tex_path.name}:{lineno}: Unicode em dash found")
         if re.search(r"(?<!-)---(?!-)", line) and not re.search(r"\\hline|\\midrule|\\toprule", line):
             errors.append(f"{tex_path.name}:{lineno}: LaTeX em dash '---' found")
         for pat, desc in LEAK_PATTERNS:
-            if allow_model_names and "model name" in desc:
+            if "model name" in desc and (allow_model_names or lineno in disclosure_lines):
                 continue
             if re.search(pat, line, flags=re.IGNORECASE if "redteam" in pat else 0):
                 errors.append(f"{tex_path.name}:{lineno}: {desc} -> {line.strip()[:80]}")
@@ -165,29 +182,20 @@ def lint_tex(
     return errors, warnings
 
 
-def main(argv: list[str]) -> int:
-    enforce_house_style = True
-    allow_model_names = False
-    files: list[str] = []
-    for arg in argv:
-        if arg == "--no-house-style":
-            enforce_house_style = False
-        elif arg == "--allow-model-names":
-            allow_model_names = True
-        else:
-            files.append(arg)
-    if not files:
-        print(
-            "Usage: manuscript_lint.py [--no-house-style] [--allow-model-names] <file1.tex> [file2.tex ...]",
-            file=sys.stderr,
-        )
-        return 2
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("files", nargs="+", help="LaTeX file(s), or directories containing paper.tex")
+    ap.add_argument("--no-house-style", action="store_true", help="Skip the monochrome amsart template checks")
+    ap.add_argument("--allow-model-names", action="store_true", help="Allow AI model names anywhere in the manuscript")
+    args = ap.parse_args(argv)
     total_errors = 0
-    for arg in files:
+    for arg in args.files:
         p = Path(arg)
         if p.is_dir():
             p = p / "paper.tex"
         if p.suffix.lower() == ".pdf":
+            print(f"[MISS] {p}: pass the .tex file (a sibling PDF is checked automatically)")
+            total_errors += 1
             continue
         if not p.exists():
             print(f"[MISS] {p}")
@@ -195,8 +203,8 @@ def main(argv: list[str]) -> int:
             continue
         errors, warnings = lint_tex(
             p,
-            enforce_house_style=enforce_house_style,
-            allow_model_names=allow_model_names,
+            enforce_house_style=not args.no_house_style,
+            allow_model_names=args.allow_model_names,
         )
         status = "PASS" if not errors else "FAIL"
         print(f"[{status}] {p} (errors={len(errors)}, warnings={len(warnings)})")
@@ -209,4 +217,4 @@ def main(argv: list[str]) -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1:]))
+    raise SystemExit(main())

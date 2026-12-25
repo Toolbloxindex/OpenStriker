@@ -103,6 +103,59 @@ class TestCoreHarness(unittest.TestCase):
             self.assertEqual(snap["short"]["round"], 1)
             self.assertEqual(snap["short"]["verification"], "passed")
 
+    def test_supervisor_retries_rejected_candidate_with_feedback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            t = Path(tmp)
+            (t / "q.txt").write_text("Produce answer 42.\n", encoding="utf-8")
+            agent = t / "agent.py"
+            agent.write_text(
+                "import json, pathlib, sys\n"
+                "prompt = sys.stdin.read()\n"
+                "ans = pathlib.Path('answer.txt')\n"
+                "if 'WRONG_VALUE' in prompt:\n"
+                "    ans.write_text('42\\n')\n"
+                "    print(json.dumps({'status': 'candidate', 'handoff': 'Fixed to 42'}))\n"
+                "else:\n"
+                "    ans.write_text('41\\n')\n"
+                "    print(json.dumps({'status': 'candidate', 'handoff': 'Initial guess 41'}))\n",
+                encoding="utf-8",
+            )
+            checker = t / "check.py"
+            checker.write_text(
+                "import pathlib, sys\n"
+                "val = pathlib.Path('answer.txt').read_text().strip()\n"
+                "if val != '42':\n"
+                "    print(f'WRONG_VALUE: got {val}, expected 42')\n"
+                "    sys.exit(1)\n"
+                "print('OK')\n",
+                encoding="utf-8",
+            )
+            cfg = t / "lane.json"
+            cfg.write_text(
+                json.dumps(
+                    {
+                        "question": str(t / "q.txt"),
+                        "workspace": str(t / "ws"),
+                        "agent": [sys.executable, str(agent)],
+                        "verify": [sys.executable, str(checker)],
+                        "max_rounds": 3,
+                        "seconds": 30,
+                        "interval_seconds": 1,
+                    }
+                ),
+                encoding="utf-8",
+            )
+            proc = subprocess.run(
+                [sys.executable, str(ROOT / "supervisor.py"), str(cfg)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, msg=proc.stdout + proc.stderr)
+            ver = json.loads((t / "ws" / ".research" / "verification.json").read_text())
+            self.assertEqual(ver["status"], "passed")
+            self.assertEqual(ver["round"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

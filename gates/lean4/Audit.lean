@@ -4,7 +4,7 @@ Pure-kernel Lean 4 axiom audit template.
 Replace `MyProject.Main` and the target theorem names below with your own
 declarations, then verify with:
 
-  lake env lean MyProject/Audit.lean
+  bash gates/lean4/check_lean_project.sh <project_dir> MyProject/Audit.lean
 
 PASS CRITERIA:
   Every audited theorem must depend ONLY on standard Lean axioms:

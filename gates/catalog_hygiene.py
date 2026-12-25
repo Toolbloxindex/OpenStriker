@@ -20,7 +20,8 @@ Enforces:
 2. selected_highlights is a STRICT subset of majors (never 1-to-1 identical).
 3. Zero duplicates within any tier list and zero overlap between majors and flagships.
 4. Zero superseded predecessors remaining inside selected_highlights or majors.
-5. Exact 1-to-1 sync between tier lists and per-entry fields ("impact", "selectedHighlight").
+5. Exact sync between tier lists and per-entry fields ("impact", "selectedHighlight"),
+   in both directions: every listed slug needs a matching entry, and vice versa.
 6. Zero Unicode em dashes (U+2014) anywhere in catalog text.
 7. Zero case-insensitive duplicate taxonomy labels in `subject_area` or `subject`
    (e.g., `"68 Computer Science"` vs `"68 Computer science"`).
@@ -39,6 +40,8 @@ from pathlib import Path
 def lint_catalog(catalog_path: Path, *, default_cap: int = 15) -> tuple[str, list[str]]:
     raw = catalog_path.read_text(encoding="utf-8")
     data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError("expected a JSON object with tier lists and 'entries' (see --help for the schema)")
     errors: list[str] = []
 
     cap = int(data.get("max_highlights", default_cap))
@@ -96,12 +99,21 @@ def lint_catalog(catalog_path: Path, *, default_cap: int = 15) -> tuple[str, lis
         imp = entry.get("impact")
         if sh is True and slug not in hl_set:
             errors.append(f"Entry has selectedHighlight=true for non-highlight slug: {slug}")
-        if sh is False and slug in hl_set:
-            errors.append(f"Entry has selectedHighlight=false for highlight slug: {slug}")
+        if sh is not True and slug in hl_set:
+            errors.append(f"Entry lacks selectedHighlight=true for highlight slug: {slug}")
         if imp == "major" and slug not in maj_set:
             errors.append(f"Entry has impact='major' for non-major slug: {slug}")
-        if imp is not None and imp != "major" and slug in maj_set:
+        if imp != "major" and slug in maj_set:
             errors.append(f"Entry has impact={imp!r} for major slug: {slug}")
+        if imp == "flagship" and slug not in flag_set:
+            errors.append(f"Entry has impact='flagship' for non-flagship slug: {slug}")
+        if imp != "flagship" and slug in flag_set:
+            errors.append(f"Entry has impact={imp!r} for flagship slug: {slug}")
+
+    for label, slugs in (("selected_highlights", hl_set), ("majors", maj_set), ("flagships", flag_set)):
+        missing = sorted(slugs - seen_entries)
+        if missing:
+            errors.append(f"Slugs in {label} have no catalog entry: {missing}")
 
     for (field, _norm), variants in sorted(taxonomy_variants.items()):
         if len(variants) > 1:
@@ -118,7 +130,7 @@ def lint_catalog(catalog_path: Path, *, default_cap: int = 15) -> tuple[str, lis
 
 
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__)
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("catalog", type=Path, help="Path to JSON research catalog")
     ap.add_argument("--cap", type=int, default=15, help="Default max highlights cap (default: 15)")
     args = ap.parse_args(argv)
@@ -127,7 +139,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"[ERROR] Missing catalog file: {args.catalog}", file=sys.stderr)
         return 2
 
-    summary, errors = lint_catalog(args.catalog, default_cap=args.cap)
+    try:
+        summary, errors = lint_catalog(args.catalog, default_cap=args.cap)
+    except ValueError as exc:  # includes json.JSONDecodeError
+        print(f"[ERROR] {args.catalog}: {exc}", file=sys.stderr)
+        return 2
     print(summary)
     if errors:
         print(f"FAILED ({len(errors)} violation(s)):")

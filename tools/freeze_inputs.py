@@ -38,6 +38,8 @@ def freeze_bundle(dest: Path, inputs: List[Path]) -> Path:
         if not src.is_file():
             raise FileNotFoundError(f"Input file not found: {src}")
         name = src.name
+        if name == "SHA256SUMS":
+            raise ValueError("SHA256SUMS is reserved for the bundle manifest")
         if name in seen_names:
             raise ValueError(f"Duplicate input filename in bundle: {name}")
         seen_names.add(name)
@@ -67,6 +69,7 @@ def verify_bundle(dest: Path) -> Tuple[int, List[str]]:
 
     checked = 0
     errors: List[str] = []
+    listed = {"SHA256SUMS"}
     for raw in manifest.read_text(encoding="utf-8").splitlines():
         line = raw.strip()
         if not line:
@@ -76,6 +79,7 @@ def verify_bundle(dest: Path) -> Tuple[int, List[str]]:
             errors.append(f"Malformed manifest line: {line}")
             continue
         expected, name = parts
+        listed.add(name)
         target = dest / name
         if not target.is_file():
             errors.append(f"Missing frozen file: {name}")
@@ -84,7 +88,14 @@ def verify_bundle(dest: Path) -> Tuple[int, List[str]]:
         if actual != expected:
             errors.append(f"Digest mismatch for {name}: expected {expected}, got {actual}")
             continue
+        if target.stat().st_mode & 0o222:
+            errors.append(f"Frozen file is writable (expected mode 0444): {name}")
+            continue
         checked += 1
+    for extra in sorted(p.name for p in dest.iterdir() if p.name not in listed):
+        errors.append(f"File not listed in SHA256SUMS: {extra}")
+    if not checked and not errors:
+        errors.append("SHA256SUMS lists no files")
     return checked, errors
 
 
