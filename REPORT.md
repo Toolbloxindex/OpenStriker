@@ -29,6 +29,10 @@ All code and manuscript numbers below are directly reproducible against [`Toolbl
 
 Digging into 29 days of raw corpus, audit, and verdict telemetry exposed six sharp empirical lessons that directly shaped OpenStriker's design:
 
+![How Each Harness Technique Improved Output Quality Over Time](assets/02_quality_evolution_by_technique.png)
+
+![Problem Source Inversion and Non-Math STEM Leverage](assets/04_source_and_domain_impact.png)
+
 ### Finding 1: The Source Inversion (`49.9%` of Volume Produced `0.0%` of Majors)
 MathOverflow questions supplied **`428 / 857` (`49.9%`)** of our total catalog, yet generated **`0 / 68` (`0.0%`)** of our Major Breakthroughs. Every single Major Breakthrough came from deep open-problem literature (**`66 / 68`, `97.1%`**) or frontier arXiv preprints (**`2 / 68`, `2.9%`**).
 - **Takeaway:** Problem sourcing dominates model capability. Early MathOverflow/OEIS sweeps are great for stress-testing a formalization pipeline, but high-impact breakthroughs require targeting explicitly named open conjectures and active arXiv frontiers.
@@ -74,16 +78,7 @@ Auditing our live `research-catalog.json` uncovered 6 MSC subject-area capitaliz
 
 Notice the structural shift from **Volume Harvest** (`Nov 26` to `Dec 11`: `698` results, `0` Majors) to **Adversarial Breakthroughs** (`Dec 12` to `Dec 24`: `159` results, **`68` Majors**, `42.8%` Major rate!):
 
-```mermaid
-xychart-beta
-    title "Daily Published Results vs Major Breakthroughs (Nov 26 - Dec 24, 2026)"
-    x-axis ["N26","N27","N28","N29","N30","D03","D04","D05","D06","D07","D08","D09","D10","D11","D12","D15","D16","D17","D18","D19","D24"]
-    y-axis "Published Entries" 0 --> 340
-    bar [3, 3, 16, 20, 10, 323, 117, 84, 4, 10, 58, 59, 12, 12, 7, 20, 53, 9, 10, 17, 10]
-    line [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 1, 27, 6, 10, 17, 4]
-```
-
-*(Bars = total daily publications; line = daily Major Breakthroughs. Peak volume occurred on Dec 3 (`323` MathOverflow/archive batch); peak Major output occurred Dec 16 (`27`) and Dec 19 (`17`).)*
+![29-Day Breakthrough Curve: Volume Harvest vs OpenStriker Gates](assets/03_volume_vs_breakthroughs_timeline.png)
 
 ---
 
@@ -96,6 +91,8 @@ Across `362` standalone research directories in `solved-problems/research/`:
 - **Manuscripts:** `454` `.tex` files and `411` compiled PDFs totaling **`3,458` pages** (`113.2 MiB`), including `11` multi-version iterative research directories (up to `v4.1`). The two longest manuscripts tie at **34 pages** (`evo-moran-sharp-asymptotics` and `arbor-ehrhart-real-roots` v4.0), followed by two 32-page manuscripts (`reiner-saliola-welker-symmetrized-shuffling-commutativity` v2.0 and `odd-pretzel-slice-torus` v2.0).
 
 ### Top 15 Largest Pure-Kernel Lean 4 Formalizations
+
+![Blinded Compute Efficiency and Pure-Kernel Lean 4 Scale](assets/05_effort_efficiency_and_lean_scale.png)
 
 | Rank | Research Directory (`solved-problems/research/`) | Lean 4 LOC | Files | Declarations |
 |---:|---|---:|---:|---:|
@@ -142,6 +139,10 @@ Beyond the 9 formal verdict withholds, **10+ pre-screening saves** halted crowde
 
 ### Real Defects Caught Before Publication by Hostile Strikers & Blind Referees
 
+![Real Pre-Publication Catch on Erdos Problem #36](assets/09_real_bug_catch_erdos36.png)
+
+![Five Production Crises and the Mechanical Gates Each One Created](assets/10_crises_to_gates.png)
+
 Every single catch below happened on a draft that *already passed* its primary discovery agent:
 1. **Missing `* BASE` (`2^80`) scaling factor (`erdos-minimum-overlap-36`):** Hostile Striker caught `ceil(18 * error)` instead of `ceil(18 * BASE * error)` at `verify.py:143`; patched, verified across `18/18` primary + `10/10` blind clean-room mutation controls, and transparently disclosed.
 2. **Subtle `j = 0` decay bug (`PROOF.md` Eq. 16):** Blind hostile audit caught `2^{|j-k|/4} |h_{i,0}|` failing at `j = 0` as `k -> inf`; repaired via exact two-part bounds `<= 82 < 2^{10}` in Lemma 6.1.
@@ -159,6 +160,8 @@ Every single catch below happened on a draft that *already passed* its primary d
 - **Storage & WSL2 disk resilience:** `65` automated 6-hourly runs of our storage hygiene daemon (`2026-12-08` to `2026-12-24`, generalized as `tools/storage_hygiene.py`) safely pruned **`69` dead scratch directories (`156.41 GB`)** inside finished campaigns and reclaimed **`1,829,931,364,352 bytes` (`1,704.3 GiB` / `1.83 TB` decimal)** back to the host drive via `fstrim -v /`, with zero data loss and `100%` daily backup uptime.
 
 ### Anonymized Human Outreach & Academia Response Funnel
+
+![Adversarial Review, Honest Kills, and External Scientist Validation](assets/08_verification_and_outreach_funnel.png)
 To test whether autonomous results actually stand up to working domain experts, we sent **64 paced, paper-specific specialist emails** across 65 papers over 11 consecutive days (`4` on Dec 9, then strictly `6/day` Dec 10-19: `27` Math, `14` CS, `12` Biology, `11` Physics), tracking **90 total threads**:
 
 | External Outcome (Anonymized Aggregate) | Count |

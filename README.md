@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/cover_dark.png">
+    <source media="(prefers-color-scheme: light)" srcset="assets/cover_light.png">
+    <img alt="OpenStriker: Adversarial, verification-first autonomous research harness for mathematics and science" src="assets/cover_light.png" width="100%">
+  </picture>
+</p>
+
 # OpenStriker
 
 > Adversarial, verification-first autonomous research harness for mathematics and science (hostile strikers, cold-start blind referees, zero-float exact replay, and pure-kernel Lean 4).
@@ -19,8 +27,8 @@ Whether you are a working scientist tackling **one specific open problem** on yo
 |---|---|
 | **A scientist / PhD student tackling ONE STEM problem** | 1. Read [Problem Selection & Scoping](playbooks/06-problem-selection-and-scoping.md) and [Exact Certificates & Lean 4 Craft](playbooks/07-exact-certificates-and-lean4-craft.md).<br>2. Scaffold your workspace: `python3 tools/init_problem.py ./my-problem --title "..." --domain physics`.<br>3. Inspect the worked primal-dual example in [`examples/worked_lp_dual_certificate/`](examples/worked_lp_dual_certificate/README.md) and run `python3 tools/preflight_release.py examples/worked_lp_dual_certificate`. |
 | **An auditor checking an existing AI-generated proof** | 1. Run `python3 prompts/prior-art-auditor.md` logic (or hand `prompts/prior-art-auditor.md` + `prompts/hostile-striker.md` + `prompts/blind-referee.md` to a *different* model family).<br>2. Freeze inputs with `tools/freeze_inputs.py`, check code with `gates/zero_float_audit.py --replay` or `gates/lean4/check_lean_project.sh`, and run `tools/preflight_release.py`. |
-| **A researcher preparing Zenodo / Palomar / arXiv / Journal release** | 1. Read [From Verified Proof to Credible Science](playbooks/08-from-proof-to-publication.md) and [Academic Etiquette](playbooks/04-academic-etiquette.md).<br>2. Use ready-made templates in [`templates/`](templates/) (`expert_outreach_email.md`, `journal_cover_letter.md`, `ai_disclosure_statement.md`) and publish reproducibly via `gates/publish_zenodo.py`. |
-| **A lab builder running unattended multi-agent research lanes** | 1. Read [Architecture](playbooks/01-architecture.md), [Hostile Refereeing](playbooks/02-hostile-refereeing.md), and [Quota & Stability](playbooks/03-quota-and-stability.md).<br>2. Benchmark your models blindly first with `tools/freeze_inputs.py` + `tools/blind_ab_judge.py`.<br>3. Deploy `supervisor.py` + `deploy/research@.{service,timer}` + `adapters/quota_guard.py` + `tools/storage_hygiene.py`. |
+| **A researcher preparing Zenodo / Palomar / arXiv / Journal release** | 1. Read [From Verified Proof to Credible Science](playbooks/08-from-proof-to-publication.md) and [Academic Etiquette](playbooks/04-academic-etiquette.md).<br>2. Use ready-made templates in [`templates/`](templates/) (`expert_outreach_email.md`, `journal_cover_letter.md`, `ai_disclosure_statement.md`), track paced outreach (`<= 6/day`) with `tools/outreach_crm.py`, and publish reproducibly via `gates/publish_zenodo.py`. |
+| **A lab builder running unattended multi-agent research lanes** | 1. Read [Architecture](playbooks/01-architecture.md), [Hostile Refereeing](playbooks/02-hostile-refereeing.md), and [Quota & Stability](playbooks/03-quota-and-stability.md).<br>2. Benchmark your models blindly first with `tools/freeze_inputs.py` + `tools/blind_ab_judge.py`.<br>3. Deploy `supervisor.py` + `deploy/research@.{service,timer}` + `adapters/quota_guard.py` + `tools/lab_watch.py` + `tools/storage_hygiene.py` + `tools/safe_backup.py` + `gates/lean4/lean_memwatch.sh`. |
 
 ---
 
@@ -33,15 +41,21 @@ Language models are strong at proposing proof routes and terrible at policing th
 3. **Deterministic release gates:** Pure-kernel Lean 4 (comment-aware `0 sorry`, `0 native_decide`, standard axioms only), zero-float exact Python/C certificates (`-I -B` and `-O` byte-identical under `RLIMIT_AS`), monochrome `amsart` linting, rendered PDF QA, and hard-capped catalog hygiene.
 4. **Ruthless trial-and-kill:** Kill dead routes early and never publish consolation papers.
 
-```mermaid
-flowchart LR
-    P["Human Principal / Co-Lead\n(Strategy, Caps, Audits, Outreach)"] --> C["Research Coordinator\n(Scouting, Trial-and-Kill)"]
-    C --> D["Multi-Round Runner\n(harness.py / supervisor.py)"]
-    D --> S["Hostile Striker\n(Different Model Family,\nMutation Controls)"]
-    S --> B["Cold-Start Blind Referee\n(Zero Shared Code,\nClean-Room Replay)"]
-    B --> G["Blocking Gates\n(Lean 4 / Zero-Float /\nManuscript Lint / Catalog)"]
-    G --> R["Release\n(Zenodo DOI, Palomar,\narXiv, $0 Journals)"]
-```
+![OpenStriker Adversarial Verification Pipeline](assets/06_pipeline.png)
+
+![OpenStriker Isolated Multi-Agent Mesh Architecture](assets/07_agent_mesh.png)
+
+---
+
+## Why Mechanical Separation Works (Empirical Results)
+
+Across 29 days (`857` published results), quality changed only when prose prompts were replaced by exit-code-blocking gates and independent cross-family auditing: Notes dropped from **`97.9%` to `0.0%`**, while Major Breakthroughs climbed from **`0.0%` to `91.7%`** in Phase 4 (peaking at `100%` on Dec 18-19).
+
+![How Each Harness Technique Improved Output Quality Over Time](assets/02_quality_evolution_by_technique.png)
+
+![Five Production Crises and the Mechanical Gates Each One Created](assets/10_crises_to_gates.png)
+
+![A Real Pre-Publication Catch on Erdos Problem #36](assets/09_real_bug_catch_erdos36.png)
 
 ---
 
@@ -79,9 +93,10 @@ python3 -m unittest discover -s tests -v
 | `templates/` | Ready-to-use [Specialist Outreach Email](templates/expert_outreach_email.md), [Journal Cover Letter](templates/journal_cover_letter.md), and [AI-Assistance Disclosures](templates/ai_disclosure_statement.md). |
 | `harness.py`, `supervisor.py`, `portfolio.py`, `current.py`, `assignment.txt`, `deploy/` | Zero-dependency bounded multi-round runner, flock-locked unattended supervisor with backoff + quota-admit + independent verifier receipts, atomic `CURRENT.md` handoff, multi-lane reporter, and `systemd` timer units. |
 | `adapters/` | Provider-neutral stdin-prompt -> stdout-JSON CLI wrapper examples (Codex, Claude, Gemini) with `TMPDIR=/var/tmp` RAM-disk protection + generic `quota_guard.py` admission hook. |
-| `gates/` | Blocking release gates: `zero_float_audit.py`, `lean4/` (`check_lean_project.sh`, comment-aware `scan_lean_bans.py`, `Audit.lean`, `STATEMENT_CHECK.template.md`), `manuscript_lint.py` + `HOUSE_STYLE.tex`, `visual_pdf_gate.py`, `catalog_hygiene.py` (incl. case-normalized taxonomy checks), `aeo_check.py`, `corpus_scanner.py`, and `publish_zenodo.py`. |
-| `tools/` | Scientist & operator utilities: `init_problem.py`, `preflight_release.py`, `blind_ab_judge.py`, `freeze_inputs.py`, `file_mailbox.py`, and `storage_hygiene.py`. |
-| `examples/` & `tests/` | Worked LP primal-dual STEM certificate + 6/6 negative mutation suite (`examples/worked_lp_dual_certificate/`), offline runner demos, and `unittest` suite (`19` tests). |
+| `gates/` | Blocking release gates: `zero_float_audit.py`, `lean4/` (`check_lean_project.sh`, comment-aware `scan_lean_bans.py`, `lean_memwatch.sh`, `Audit.lean`, `STATEMENT_CHECK.template.md`), `manuscript_lint.py` + `HOUSE_STYLE.tex`, `visual_pdf_gate.py`, `catalog_hygiene.py` (incl. case-normalized taxonomy checks), `aeo_check.py`, `corpus_scanner.py`, and `publish_zenodo.py`. |
+| `tools/` | Scientist & operator utilities: `init_problem.py`, `preflight_release.py`, `blind_ab_judge.py`, `freeze_inputs.py`, `file_mailbox.py`, `storage_hygiene.py`, `outreach_crm.py`, `lab_watch.py`, and `safe_backup.py`. |
+| `assets/` | Official Folded OS brand mark (`SVG`/PNG), light & dark launch covers, and unified empirical charts & architecture diagrams. |
+| `examples/` & `tests/` | Worked LP primal-dual STEM certificate + 6/6 negative mutation suite (`examples/worked_lp_dual_certificate/`), offline runner demos, and `unittest` suite (`23` tests). |
 
 ---
 
@@ -93,6 +108,12 @@ python3 -m unittest discover -s tests -v
 - **Real Verifier Catch:** Our Hostile Striker caught a missing `* BASE` (`2^80`) on line 143 of a passing zero-float verifier for Erdos Problem #36; patched, independently re-implemented clean-room by a blind referee, and disclosed transparently.
 - **Zero-Consolation Kills:** `9` formal verdict withholds (`4` prior-art holds, `5` no-new-record/tiny-delta holds) plus `12+` killed moonshots (Quantum `AS = APPT`, Log-Rank, Erdos-Gyarfas, `R(3,3,3,3) >= 52`, `R(3,3,3,3,3) >= 163`, Vizing, Metric UFLP, General Makespan, Online Bin Packing).
 - **Blinded Effort Economics:** In our Dec 6-7 frozen `0444` 5-axis bakeoff (`T1-T6`), `high` effort achieved `6/6` ground-truth hits at **`2.3x` more quality points per weekly quota point** (`16.0` vs `6.9` for `xhigh`).
+
+![Problem Source Inversion and 3.7x Non-Math STEM Leverage](assets/04_source_and_domain_impact.png)
+
+![Blinded Compute Bakeoff and Pure-Kernel Lean 4 Scale](assets/05_effort_efficiency_and_lean_scale.png)
+
+![Adversarial Review, Honest Kills, and External Scientist Validation](assets/08_verification_and_outreach_funnel.png)
 
 ---
 
