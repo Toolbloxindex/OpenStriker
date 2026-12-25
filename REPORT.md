@@ -36,7 +36,7 @@ Six lessons from 29 days of corpus, audit, and verdict data shaped OpenStriker's
 
 ### Finding 1: The Source Inversion (`49.9%` of Volume Produced `0.0%` of Majors)
 
-![MathOverflow gave half the results and no breakthroughs](assets/04_where_breakthroughs_came_from.png)
+![Research problem sources: every published result grouped by source](assets/04_where_breakthroughs_came_from.png)
 
 MathOverflow questions supplied **`428 / 857` (`49.9%`)** of our total catalog, yet generated **`0 / 68` (`0.0%`)** of our Major Breakthroughs. Every single Major Breakthrough came from deep open-problem literature (**`66 / 68`, `97.1%`**) or frontier arXiv preprints (**`2 / 68`, `2.9%`**).
 - **Takeaway:** In this sprint, problem source separated Majors from Notes more sharply than anything else we tracked. The tier rubric itself rewards named open problems, so part of this gap is by construction. Early MathOverflow/OEIS sweeps are great for stress-testing a formalization pipeline, but high-impact breakthroughs require targeting explicitly named open conjectures and active arXiv frontiers.
@@ -102,9 +102,7 @@ Auditing all primary execution ledgers (`conjecture-worker` receipts, `lts-facto
 
 ### Daily Publication Cadence (`2026-11-26` to `2026-12-24`)
 
-Notice the structural shift from **Volume Harvest** (`Nov 26` to `Dec 11`: `731` results, `0` Majors) to **Adversarial Breakthroughs** (`Dec 12` to `Dec 24`: `126` results, **`68` Majors**, `54.0%` Major rate):
-
-![Volume peaked first, breakthroughs followed](assets/12_lead_eras_and_paradigm_shifts.png)
+Notice the structural shift from **Volume Harvest** (`Nov 26` to `Dec 11`: `731` results, `0` Majors) to **Adversarial Breakthroughs** (`Dec 12` to `Dec 24`: `126` results, **`68` Majors**, `54.0%` Major rate).
 
 ---
 
@@ -144,8 +142,6 @@ Beyond the 9 formal verdict withholds, **10+ pre-screening saves** halted crowde
 - Vizing's Conjecture (`> 3/4`), Ryser `(7,1)` & `r=4`, Tuza's Conjecture, General Makespan `< 11/6`, Metric UFLP (`< 1.488`), and Classic 1D Online Bin Packing.
 
 ### Real Defects Caught Before Publication by Hostile Strikers & Blind Referees
-
-![Five failures and the gates they created](assets/07_crises_to_gates.png)
 
 Every single catch below happened on a draft that *already passed* its primary discovery agent:
 1. **Missing `* BASE` (`2^80`) scaling factor (`erdos-minimum-overlap-36`):** Hostile Striker caught `ceil(18 * error)` instead of `ceil(18 * BASE * error)` at `verify.py:143`; patched, verified across `18/18` primary + `10/10` blind clean-room mutation controls, and transparently disclosed.

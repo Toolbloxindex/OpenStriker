@@ -44,10 +44,6 @@ CI runs these steps on Linux with Python 3.9 and 3.12. macOS should work, except
 3. **Blocking gates.** Computational claims need exact integer or rational replay with no floats. Lean claims need a kernel build with no `sorry`, no `native_decide`, and standard axioms only.
 4. **Kill rules.** Stopping conditions are written down before the run starts. Failed attempts are logged, not published.
 
-Each gate exists because something went wrong:
-
-![Five failures and the gates they created](assets/07_crises_to_gates.png)
-
 ## Choose Your Path
 
 | You want to | Start here |

@@ -6,8 +6,6 @@
 
 ![Fewer problems, far more breakthroughs: attempts and conversion rate across lab versions](../assets/03_attempts_and_cvr.png)
 
-![Volume peaked first, breakthroughs followed](../assets/12_lead_eras_and_paradigm_shifts.png)
-
 ---
 
 ## Phase 0: The Single-Agent Volume Sprint (`Nov 26 - Dec 5, 2026`)
