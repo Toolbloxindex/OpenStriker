@@ -5,7 +5,8 @@ Enforces exact-arithmetic verification standards without third-party dependencie
 1. Static AST ban on:
    - float and complex literals (e.g. 0.5, 1e-6, 2j)
    - any use of `float` or `complex` names (including aliases like `f = float`)
-   - true division '/' (ast.Div); use fractions.Fraction, integer '//', or integer scaling
+   - true division '/' (ast.Div) and its function forms (`operator.truediv`, `__truediv__`);
+     use fractions.Fraction, integer '//', or integer scaling
    - negative constant exponents (e.g. `2 ** -1` or two-argument `pow(2, -1)`); 3-argument modular `pow(a, -1, mod)` stays allowed
    - floating-point modules (math, cmath, numpy, scipy, mpmath, statistics, decimal unless allowed)
    - bare `assert` statements (which disappear under `python3 -O`; raise explicit errors instead)
@@ -13,6 +14,8 @@ Enforces exact-arithmetic verification standards without third-party dependencie
    - Executes the verifier under BOTH `python3 -I -B` and `python3 -I -B -O`
    - Enforces a configurable POSIX RLIMIT_AS memory cap (default 240 MB)
    - Verifies both exit 0 and produce byte-identical stdout SHA-256 digests
+   - If the verifier imports json, runs it once more and fails if JSON decoding yields a
+     float. Pass `parse_float=Fraction` to json.load(s), or store numbers as "p/q" strings
 
 A clean result means no forbidden float syntax was found and both replays agree. It is
 not a proof that the verifier checks the right statement: that is what the mutation
@@ -42,6 +45,28 @@ DEFAULT_BANNED_MODULES = {
     "mpmath",
     "statistics",
 }
+
+TRUE_DIVISION_NAMES = {"truediv", "itruediv", "__truediv__", "__rtruediv__", "__itruediv__"}
+
+# Runs a verifier as __main__ with json's default float parsing replaced by a hard exit, which
+# the verifier cannot catch. An explicit parse_float / parse_constant argument is left alone.
+JSON_FLOAT_EXIT = 97
+JSON_FLOAT_GUARD = f"""
+import json, os, runpy, sys
+original_init = json.JSONDecoder.__init__
+def reject(token):
+    sys.stderr.write("JSON decoding produced a float from the number " + token[:60] + chr(10))
+    sys.stderr.flush()
+    os._exit({JSON_FLOAT_EXIT})
+def guarded_init(self, **kwargs):
+    for name in ("parse_float", "parse_constant"):
+        if kwargs.get(name) is None:
+            kwargs[name] = reject
+    original_init(self, **kwargs)
+json.JSONDecoder.__init__ = guarded_init
+json._default_decoder = json.JSONDecoder()
+runpy.run_path(sys.argv.pop(1), run_name="__main__")
+"""
 
 ALLOWED_MATH_EXACT = {"isqrt", "gcd", "lcm", "comb", "perm", "factorial", "prod"}
 
@@ -99,6 +124,8 @@ def audit_ast(
             )
         elif isinstance(node, ast.Name) and node.id in {"float", "complex"}:
             errors.append(f"{path.name}:{node.lineno}: reference to '{node.id}' forbidden in exact verifiers")
+        elif isinstance(node, ast.Attribute) and node.attr in TRUE_DIVISION_NAMES:
+            errors.append(f"{path.name}:{node.lineno}: true division through '{node.attr}' forbidden")
         elif isinstance(node, ast.Assert) and not allow_asserts:
             errors.append(
                 f"{path.name}:{node.lineno}: bare `assert` forbidden (skipped under python3 -O); "
@@ -111,6 +138,12 @@ def audit_ast(
                     errors.append(f"{path.name}:{node.lineno}: banned floating-point import '{alias.name}'")
         elif isinstance(node, ast.ImportFrom) and node.module:
             root = node.module.split(".")[0]
+            for alias in node.names:
+                if alias.name in TRUE_DIVISION_NAMES or (root in {"operator", "_operator"} and alias.name == "*"):
+                    errors.append(
+                        f"{path.name}:{node.lineno}: 'from {node.module} import {alias.name}' forbidden "
+                        "(gives access to true division)"
+                    )
             if root == "math":
                 for alias in node.names:
                     if alias.name not in ALLOWED_MATH_EXACT:
@@ -122,6 +155,15 @@ def audit_ast(
                 errors.append(f"{path.name}:{node.lineno}: banned floating-point import from '{node.module}'")
 
     return errors
+
+
+def imports_json(path: Path) -> bool:
+    for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+        if isinstance(node, ast.Import) and any(a.name.split(".")[0] == "json" for a in node.names):
+            return True
+        if isinstance(node, ast.ImportFrom) and (node.module or "").split(".")[0] == "json":
+            return True
+    return False
 
 
 def _set_mem_limit(limit_bytes: int):
@@ -141,7 +183,11 @@ def replay_dual_mode(path: Path, *, mem_mb: int = 240, timeout: int = 120) -> tu
     if sys.platform == "darwin":
         notes.append("  NOTE: macOS does not enforce RLIMIT_AS; the memory cap was not applied")
 
-    for mode, flags in (("normal", ["-I", "-B"]), ("optimized", ["-I", "-B", "-O"])):
+    modes = [("normal", ["-I", "-B"]), ("optimized", ["-I", "-B", "-O"])]
+    if imports_json(path):
+        modes.append(("json-float-check", ["-I", "-B", "-c", JSON_FLOAT_GUARD]))
+
+    for mode, flags in modes:
         t0 = time.monotonic()
         try:
             proc = subprocess.run(
@@ -160,6 +206,8 @@ def replay_dual_mode(path: Path, *, mem_mb: int = 240, timeout: int = 120) -> tu
         if proc.returncode != 0:
             err_tail = proc.stderr.decode("utf-8", errors="replace").strip().splitlines()[-5:]
             notes.append(f"  ERROR: {mode} replay failed: {' | '.join(err_tail)}")
+            if mode == "json-float-check" and proc.returncode == JSON_FLOAT_EXIT:
+                notes.append("  Pass parse_float=Fraction to json.load(s), or store the number as a \"p/q\" string.")
             return False, notes
         digests.append(sha)
 

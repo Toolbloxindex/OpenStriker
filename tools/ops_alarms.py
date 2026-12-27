@@ -162,8 +162,15 @@ def check_memory(min_mem_gib: float, proc_meminfo: Path = Path("/proc/meminfo"))
 
 
 def check_quota(quota_path: Optional[Path], floor_pct: float) -> Tuple[Dict[str, Dict[str, Any]], Optional[float]]:
-    if not quota_path or not quota_path.is_file():
+    if not quota_path:
         return {}, None
+    if not quota_path.is_file():
+        return {
+            "quota_missing": {
+                "level": "warn",
+                "message": f"Quota file missing: {quota_path}",
+            }
+        }, None
     try:
         data = json.loads(quota_path.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -504,6 +511,11 @@ def run_check(args: argparse.Namespace, now: Optional[float] = None) -> int:
         if args.systemd_glob:
             current.update(check_systemd_units(args.systemd_glob, args.systemd_scope))
         if args.ledger:
+            if not Path(args.ledger).is_file():
+                current["ledger_missing"] = {
+                    "level": "warn",
+                    "message": f"Production ledger missing: {args.ledger}",
+                }
             events = load_ledger(Path(args.ledger))
             current.update(
                 evaluate_production_ledger(

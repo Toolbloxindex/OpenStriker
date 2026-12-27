@@ -4,9 +4,11 @@
 Copies high-value lab artifacts (source code, Lean 4 proofs, LaTeX manuscripts,
 plans, audits) into a backup staging/Git repository while:
   - Skipping heavy regenerable caches (.lake, node_modules, __pycache__, .venv, .git)
-  - Skipping credential/environment files (.env*, *.pem, *.key, id_rsa, id_ed25519)
+  - Skipping credential/environment files (.env*, *.env, *.pem, *.key, id_rsa, id_ed25519)
   - Skipping SQLite databases and binary blobs larger than --max-mb (default 5 MB)
   - Running a mandatory pre-commit regex secret scanner that blocks on any hit
+  - Refusing to run when two source files would land on the same backup path
+  - Never copying the backup destination into itself
 
 Safe by default: runs in --dry-run mode unless --execute is explicitly passed.
 """
@@ -37,7 +39,7 @@ EXCLUDED_DIRS = {
 }
 
 EXCLUDED_FILE_PATTERNS = (
-    re.compile(r"^\.env(?:\..+)?$", re.I),
+    re.compile(r"^\.env(?:rc|\..+)?$|\.env$", re.I),
     re.compile(r"\.(?:pem|key|p12|pfx|sqlite|sqlite3|db|db-wal|db-shm)$", re.I),
     re.compile(r"^id_(?:rsa|ed25519|ecdsa)(?:\.pub)?$"),
     re.compile(r"credentials.*\.json$", re.I),
@@ -53,6 +55,17 @@ SECRET_PATTERNS: List[Tuple[str, re.Pattern]] = [
     (
         "hardcoded_secret_assign",
         re.compile(r"(?:API_KEY|ACCESS_TOKEN|SECRET_KEY|ZENODO_TOKEN)\s*=\s*['\"][A-Za-z0-9_./+-]{16,}['\"]"),
+    ),
+    (
+        # Shell, dotenv, YAML, and JSON style: NAME=value, NAME: value, "NAME": "value".
+        # Upper-case names, a digit in the value, and no space before an unquoted value
+        # after "=" keep ordinary code such as `API_KEY = config.load_key` from matching.
+        "env_style_secret",
+        re.compile(
+            r"(?:API_KEY|ACCESS_KEY|SECRET_KEY|SECRET|TOKEN|PASSWORD)"
+            r"(?:=|['\"]?\s*:\s*|\s*=\s*(?=['\"]))"
+            r"(['\"]?)(?=[A-Za-z_./+-]*[0-9])[A-Za-z0-9_./+=-]{16,}\1(?=[\s,;#}\])]|$)"
+        ),
     ),
 ]
 
@@ -81,8 +94,9 @@ def scan_file_for_secrets(path: Path) -> List[Dict[str, Any]]:
 def collect_files(
     sources: List[Path],
     max_bytes: int,
+    dest: Optional[Path] = None,
 ) -> Tuple[List[Tuple[Path, Path]], List[Dict[str, str]]]:
-    """Return ([(src_file, rel_dest_path)], skipped_records)."""
+    """Return ([(src_file, rel_dest_path)], skipped_records), leaving out anything under dest."""
     selected: List[Tuple[Path, Path]] = []
     skipped: List[Dict[str, str]] = []
 
@@ -103,6 +117,9 @@ def collect_files(
 
         top_name = root.name or "root"
         for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            if dest is not None and any(Path(dirpath) / d == dest for d in dirnames):
+                dirnames.remove(dest.name)
+                skipped.append({"path": str(dest), "reason": "backup_destination"})
             dirnames[:] = sorted(d for d in dirnames if d not in EXCLUDED_DIRS and not (Path(dirpath) / d).is_symlink())
             for fn in sorted(filenames):
                 fp = Path(dirpath) / fn
@@ -124,6 +141,16 @@ def collect_files(
     return selected, skipped
 
 
+def find_collisions(selected: List[Tuple[Path, Path]]) -> Dict[str, List[str]]:
+    """Return backup paths that two or more different source files would overwrite."""
+    by_dest: Dict[str, List[str]] = {}
+    for src, rel in selected:
+        owners = by_dest.setdefault(rel.as_posix(), [])
+        if str(src) not in owners:
+            owners.append(str(src))
+    return {rel: owners for rel, owners in by_dest.items() if len(owners) > 1}
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     p = argparse.ArgumentParser(description="Secret-scanned backup utility for autonomous research labs")
     p.add_argument("--source", action="append", required=True, help="Source directory or file to back up (repeatable)")
@@ -141,7 +168,11 @@ def main(argv: Optional[List[str]] = None) -> int:
     sources = [Path(s).resolve() for s in args.source]
     dest = Path(args.dest).resolve()
 
-    selected, skipped = collect_files(sources, max_bytes)
+    if dest in sources:
+        print(f"BLOCKED: --dest is also a --source: {dest}", file=sys.stderr)
+        return 2
+
+    selected, skipped = collect_files(sources, max_bytes, dest)
 
     # Mandatory secret scan BEFORE copying or committing anything!
     secret_hits: List[Dict[str, Any]] = []
@@ -160,6 +191,20 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"BLOCKED: detected {len(secret_hits)} potential secret(s) before backup:", file=sys.stderr)
             for h in secret_hits[:20]:
                 print(f"  - {h['file']}:{h['line']} [{h['rule']}]", file=sys.stderr)
+        return 2
+
+    collisions = find_collisions(selected)
+    if collisions:
+        if args.json:
+            print(json.dumps({"status": "BLOCKED_NAME_COLLISION", "collisions": collisions}, indent=2))
+        else:
+            print(
+                f"BLOCKED: {len(collisions)} backup path(s) would be written by more than one source file. "
+                "Back up same-named folders to separate --dest directories:",
+                file=sys.stderr,
+            )
+            for rel, owners in list(collisions.items())[:20]:
+                print(f"  - {rel}: {', '.join(owners)}", file=sys.stderr)
         return 2
 
     copied = 0

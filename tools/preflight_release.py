@@ -33,8 +33,8 @@ GATES = REPO_ROOT / "gates"
 
 
 def _run_cmd(cmd: List[str], cwd: Path | None = None) -> Tuple[int, str]:
-    # zero_float_audit.py enforces its own 120 s limit on each of its two replays.
-    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=300)
+    # zero_float_audit.py enforces its own 120 s limit on each of its up to three replays.
+    proc = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=420)
     out = (proc.stdout + "\n" + proc.stderr).strip()
     return proc.returncode, out
 

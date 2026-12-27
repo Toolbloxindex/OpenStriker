@@ -89,6 +89,8 @@ def audit_pdf(
     pages = get_pdf_page_count(pdf_path)
     text = extract_pdf_text(pdf_path)
     errors = inspect_pdf_text(text)
+    if not text.strip():
+        errors.append("PDF has no extractable text, so its text could not be checked")
     if pages < min_pages:
         errors.append(f"PDF has only {pages} page(s); expected at least {min_pages}")
     rendered: List[str] = []

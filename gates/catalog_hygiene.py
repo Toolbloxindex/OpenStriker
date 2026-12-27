@@ -22,9 +22,10 @@ Enforces:
 4. Zero superseded predecessors remaining inside selected_highlights or majors.
 5. Exact sync between tier lists and per-entry fields ("impact", "selectedHighlight"),
    in both directions: every listed slug needs a matching entry, and vice versa.
-6. Zero Unicode em dashes (U+2014) anywhere in catalog text.
+6. Zero Unicode em dashes (U+2014) anywhere in catalog text, including JSON-escaped ones.
 7. Zero case-insensitive duplicate taxonomy labels in `subject_area` or `subject`
    (e.g., `"68 Computer Science"` vs `"68 Computer science"`).
+8. At least one entry: an empty catalog is an error, never a pass.
 
 Exit status 0 if clean, 1 on any violation, 2 on missing file / malformed JSON.
 """
@@ -50,6 +51,9 @@ def lint_catalog(catalog_path: Path, *, default_cap: int = 15) -> tuple[str, lis
     flag_list = list(data.get("flagships", []))
     superseded = set(data.get("superseded", []))
     entries = list(data.get("entries", []))
+
+    if not entries:
+        errors.append("Catalog has no entries; nothing was checked.")
 
     hl_set, maj_set, flag_set = set(hl_list), set(maj_list), set(flag_list)
 
@@ -119,7 +123,8 @@ def lint_catalog(catalog_path: Path, *, default_cap: int = 15) -> tuple[str, lis
         if len(variants) > 1:
             errors.append(f"Case-inconsistent {field} taxonomy variants: {sorted(variants)}")
 
-    if "\u2014" in raw:
+    # json.dumps writes the em dash as an ASCII escape by default, so check the decoded text too.
+    if "\u2014" in raw or "\u2014" in json.dumps(data, ensure_ascii=False):
         errors.append(f"Unicode em dash (U+2014) found in {catalog_path.name}.")
 
     summary = (

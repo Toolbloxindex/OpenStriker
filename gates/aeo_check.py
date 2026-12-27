@@ -44,14 +44,16 @@ def check_aeo_payloads(
         errors.append("llms.txt is empty")
     if "\u2014" in llms_txt:
         errors.append("llms.txt contains literal em dash (U+2014)")
-    if "\u2014" in catalog_raw:
-        errors.append("research-catalog.json contains literal em dash (U+2014)")
 
     try:
         catalog = json.loads(catalog_raw)
     except json.JSONDecodeError as exc:
         errors.append(f"research-catalog.json is invalid JSON: {exc}")
         return {"entries": 0, "highlights": 0}, errors
+
+    # json.dumps writes the em dash as an ASCII escape by default, so check the decoded text too.
+    if "\u2014" in catalog_raw or "\u2014" in json.dumps(catalog, ensure_ascii=False):
+        errors.append("research-catalog.json contains em dash (U+2014)")
 
     entries = catalog.get("entries", catalog.get("items")) if isinstance(catalog, dict) else catalog
     if not isinstance(entries, list):
