@@ -89,6 +89,9 @@ def lint_tex(
     lines = strip_tex_comments(text)
     uncommented = "\n".join(line for _, line in lines)
 
+    if not uncommented.strip():
+        errors.append(f"{tex_path.name}: file is empty or contains only comments; nothing was checked")
+
     disclosure_lines = thanks_line_numbers(uncommented)
 
     for lineno, line in lines:

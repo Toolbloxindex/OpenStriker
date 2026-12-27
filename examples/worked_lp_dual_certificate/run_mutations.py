@@ -2,7 +2,8 @@
 """Adversarial negative mutation control suite for verify_dual.py.
 
 Demonstrates the Hostile Striker requirement: construct corrupted certificates
-across distinct failure modes and confirm the verifier rejects 100% of them.
+across distinct failure modes and confirm the verifier rejects 100% of them. The
+unmodified certificate must pass first: a verifier that rejects everything proves nothing.
 """
 
 from __future__ import annotations
@@ -55,20 +56,33 @@ def build_mutations(base: dict) -> list[tuple[str, dict]]:
     return muts
 
 
+def run_verifier(directory: str, name: str, cert: dict) -> subprocess.CompletedProcess:
+    path = Path(directory) / f"{name}.json"
+    path.write_text(json.dumps(cert), encoding="utf-8")
+    return subprocess.run(
+        [sys.executable, "-I", "-B", "-O", str(VERIFIER), str(path)],
+        capture_output=True,
+        text=True,
+    )
+
+
 def main() -> int:
     base = json.loads(CERT_PATH.read_text(encoding="utf-8"))
     mutations = build_mutations(base)
     rejected = 0
 
     with tempfile.TemporaryDirectory() as tmp:
-        for name, mutated in mutations:
-            path = Path(tmp) / f"{name}.json"
-            path.write_text(json.dumps(mutated), encoding="utf-8")
-            proc = subprocess.run(
-                [sys.executable, "-I", "-B", "-O", str(VERIFIER), str(path)],
-                capture_output=True,
-                text=True,
+        control = run_verifier(tmp, "unmodified_certificate", base)
+        if control.returncode != 0:
+            print(
+                f"Positive control failed: the verifier rejected the valid certificate: {control.stderr.strip()}",
+                file=sys.stderr,
             )
+            return 1
+        print("  [ACCEPTED] unmodified_certificate (positive control)")
+
+        for name, mutated in mutations:
+            proc = run_verifier(tmp, name, mutated)
             if proc.returncode != 0:
                 rejected += 1
                 print(f"  [CAUGHT] {name}: {proc.stderr.strip()}")

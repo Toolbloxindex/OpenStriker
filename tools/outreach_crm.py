@@ -116,6 +116,23 @@ def redact_text(text: str) -> str:
     return out
 
 
+def sends_on(rows: List[Dict[str, str]], day: str) -> int:
+    return sum(1 for r in rows if r.get("sent_date") == day)
+
+
+def cap_blocks(rows: List[Dict[str, str]], day: str, args: argparse.Namespace) -> bool:
+    """Print a message and return True when another send on day would exceed the daily cap."""
+    sent = sends_on(rows, day)
+    if sent < args.daily_cap or args.force_cap:
+        return False
+    print(
+        f"BLOCKED: daily pacing cap reached ({sent}/{args.daily_cap} sent on {day}). "
+        "Wait until tomorrow to protect academic etiquette.",
+        file=sys.stderr,
+    )
+    return True
+
+
 def cmd_init(args: argparse.Namespace) -> int:
     root = Path(args.dir)
     root.mkdir(parents=True, exist_ok=True)
@@ -152,6 +169,8 @@ def cmd_add(args: argparse.Namespace) -> int:
     if any(r["id"] == row["id"] for r in rows):
         print(f"Error: thread id {row['id']} already exists", file=sys.stderr)
         return 2
+    if row["sent_date"] and cap_blocks(rows, row["sent_date"], args):
+        return 1
     rows.append(row)
     write_md_table(crm, CRM_HEADER, CRM_COLS, rows)
     print(f"Added thread {row['id']} ({row['status']}) for paper {row['paper_slug']}")
@@ -208,13 +227,7 @@ def cmd_record_send(args: argparse.Namespace) -> int:
     crm = Path(args.dir) / "CRM.md"
     rows = parse_md_table(crm, CRM_COLS)
     day = args.date or _today_utc()
-    sent_today = [r for r in rows if r.get("sent_date") == day]
-    if len(sent_today) >= args.daily_cap and not args.force_cap:
-        print(
-            f"BLOCKED: daily pacing cap reached ({len(sent_today)}/{args.daily_cap} sent on {day}). "
-            "Wait until tomorrow to protect academic etiquette.",
-            file=sys.stderr,
-        )
+    if cap_blocks(rows, day, args):
         return 1
     found = False
     for r in rows:
@@ -230,7 +243,7 @@ def cmd_record_send(args: argparse.Namespace) -> int:
         print(f"Error: thread id {args.id} not found", file=sys.stderr)
         return 2
     write_md_table(crm, CRM_HEADER, CRM_COLS, rows)
-    print(f"Recorded send for {args.id} on {day} ({len(sent_today) + 1}/{args.daily_cap} today)")
+    print(f"Recorded send for {args.id} on {day} ({sends_on(rows, day)}/{args.daily_cap} today)")
     return 0
 
 
@@ -243,6 +256,9 @@ def cmd_update(args: argparse.Namespace) -> int:
     rows = parse_md_table(crm, CRM_COLS)
     for r in rows:
         if r["id"] == args.id:
+            if status == "sent" and not r["sent_date"]:
+                print(f"Error: use record-send to mark {args.id} as sent, so the daily cap applies", file=sys.stderr)
+                return 2
             r["status"] = status
             if args.followup_date is not None:
                 r["followup_date"] = args.followup_date
@@ -359,6 +375,8 @@ def build_parser() -> argparse.ArgumentParser:
     p_add.add_argument("--sent-date", default="")
     p_add.add_argument("--followup-date", default="")
     p_add.add_argument("--notes", default="")
+    p_add.add_argument("--daily-cap", type=int, default=DEFAULT_DAILY_CAP)
+    p_add.add_argument("--force-cap", action="store_true", help="Record a send above the cap, e.g. when importing history")
     p_add.set_defaults(func=cmd_add)
 
     p_j = sub.add_parser("add-journal", help="Record a peer-reviewed journal submission")

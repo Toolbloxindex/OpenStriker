@@ -72,7 +72,9 @@ def supervise(config, base):
                     if result.returncode == 0 or len(rounds) >= limit:
                         return result.returncode
                     tail_lines = (state / "verification.log").read_text(encoding="utf-8", errors="replace").splitlines()[-10:]
-                    retry_feedback = "\n".join(tail_lines)[-600:] or f"Verifier exited with code {result.returncode}."
+                    # A NUL byte cannot be passed as a command argument.
+                    retry_feedback = ("\n".join(tail_lines).replace("\0", "")[-600:]
+                                      or f"Verifier exited with code {result.returncode}.")
                 elif report["status"] != "continue":
                     return 0
             if len(rounds) >= limit:
@@ -89,7 +91,8 @@ def supervise(config, base):
             harness_cmd = [sys.executable, str(ROOT / "harness.py"), "--question",
                            str(question), "--workspace", str(workspace), "--seconds", str(seconds)]
             if retry_feedback:
-                harness_cmd.extend(["--retry-feedback", retry_feedback])
+                # One argument with "=": feedback starting with "-" would be read as an option.
+                harness_cmd.append(f"--retry-feedback={retry_feedback}")
                 retry_feedback = ""
             harness_cmd.extend(["--", *agent])
             result = subprocess.run(harness_cmd, cwd=base)
