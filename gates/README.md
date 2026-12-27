@@ -27,7 +27,7 @@ python3 gates/manuscript_lint.py examples/sample_paper.tex
 # 3. Comment-aware Lean 4 ban scan, OOM-safe build, and RSS memory watchdog
 python3 gates/lean4/scan_lean_bans.py /path/to/lean4-project
 bash gates/lean4/check_lean_project.sh /path/to/lean4-project MyProject/Audit.lean
-bash gates/lean4/lean_memwatch.sh --limit-gb 14 --once
+bash gates/lean4/lean_memwatch.sh --limit-gb 14
 
 # 4. Run full corpus forensic telemetry on a research archive
 python3 gates/corpus_scanner.py /path/to/research-archive --top 15
