@@ -31,9 +31,9 @@ To prove an upper bound $\max \{c^\top x : A x \le b,\, x \ge 0\} \le U$:
 
 ### Recipe B: Positive Semidefiniteness & Eigenvalue Bounds Without Floats
 Never call `numpy.linalg.eigvalsh` inside a proof verifier. To prove a symmetric rational matrix $M \succ 0$ (or $M - \lambda I \succeq 0$):
-- **Exact Rational $L D L^\top$ Factorization:** Compute unit lower-triangular $L$ and diagonal $D$ in exact `Fraction` arithmetic (or export $L$ and $D$ in `certificate.json` and simply check $L D L^\top = M$ and every $D_{ii} > 0$!). Checking $L D L^\top = M$ requires only matrix multiplication and positivity of diagonal entries.
-- **Exact Sylvester Principal Minors:** Compute leading principal minors using Bareiss fraction-free integer Gaussian elimination.
-- **Rigorous Matrix Perturbation Envelope:** If an approximate Cholesky factor $\tilde{L}$ yields exact residual $E = M - \tilde{L}\tilde{L}^\top$, bound $\|E\|_2 \le \|E\|_F$ (or Gershgorin row sums $\max_i \sum_j |E_{ij}|$) in exact integer squares, proving $M \succeq (\lambda_{\min} - \|E\|_F) I$ with zero floating-point error.
+- **Exact Rational $L D L^\top$ Factorization:** Compute unit lower-triangular $L$ and diagonal $D$ in exact `Fraction` arithmetic (or export $L$ and $D$ in `certificate.json` and simply check $L D L^\top = M$ and every $D_{ii} > 0$!). Checking $L D L^\top = M$ requires only matrix multiplication and positivity of diagonal entries. For $M \succeq 0$, require every $D_{ii} \ge 0$ instead.
+- **Exact Sylvester Principal Minors:** Compute leading principal minors using Bareiss fraction-free integer Gaussian elimination. All leading minors positive is equivalent to $M \succ 0$. Nonnegative leading minors do **not** prove $M \succeq 0$: $\mathrm{diag}(0, -1)$ has leading minors $0, 0$. For the semidefinite case check all principal minors, or use $L D L^\top$.
+- **Rigorous Matrix Perturbation Envelope:** If an approximate Cholesky factor $\tilde{L}$ yields exact residual $E = M - \tilde{L}\tilde{L}^\top$, bound $\|E\|_2 \le \|E\|_F$ (or Gershgorin row sums $\max_i \sum_j |E_{ij}|$) in exact integer squares, proving $M \succeq (\lambda_{\min} - \|E\|_F) I$ with zero floating-point error. Here $\lambda_{\min}$ is the least eigenvalue of $\tilde{L}\tilde{L}^\top$ and needs its own exact lower bound. The bound $0$ always holds. To prove $M \succ 0$ this way, factor $M - \mu I$ for a rational $\mu > \|E\|_F$, with $E = M - \mu I - \tilde{L}\tilde{L}^\top$.
 
 ### Recipe C: Square Roots and Algebraic Numbers Without `math.sqrt`
 Eliminate radicals by squaring on the verified non-negative side:
@@ -46,15 +46,35 @@ To bracket $e^x$ for rational $x \in [0, 1]$ without `math.exp`:
 - Truncate at order $N$: $S_N(x) = \sum_{k=0}^N \frac{x^k}{k!}$.
 - For $0 \le x \le 1$, exact Lagrange remainder satisfies:
   $$S_N(x) \le e^x \le S_N(x) + \frac{3\, x^{N+1}}{(N+1)!}.$$
-- For general rational $x$, reduce using $e^{x} = (e^{x / 2^m})^{2^m}$ so $|x / 2^m| \le 1/4$, where $N = 16$ already gives $> 22$ decimal digits of certified exact rational precision!
-- Similarly, for $\ln(1 + t)$ with $|t| \le 1/4$, alternating series partial sums give instant exact lower and upper brackets.
+- For general rational $x$, bracket $e^u$ for $u = |x| / 2^m \le 1/4$ as above and raise both endpoints to the power $2^m$. At $N = 16$ the remainder term is below $10^{-24}$, but powering multiplies the relative error by about $2^m$, so check the final width. For $x < 0$, take reciprocals of the two endpoints and swap them.
+- For $\ln(1 + t)$ with $|t| \le 1/4$, consecutive partial sums bracket the value only when $t > 0$, where the series alternates. For $t < 0$ every term is negative and every partial sum is too large. Bounding the tail by a geometric series covers both signs: $|R_N| \le \frac{|t|^{N+1}}{(N+1)(1-|t|)}$.
+
+```python
+def log1p_bounds(t, n):
+    """Exact bracket of log(1 + t) for a Fraction t with |t| < 1, using n >= 1 terms."""
+    if n < 1 or abs(t) >= 1:
+        raise ValueError("need n >= 1 and |t| < 1")
+    total = sum(Fraction(-((-t) ** j), j) for j in range(1, n + 1))
+    tail = Fraction(abs(t) ** (n + 1), (n + 1) * (1 - abs(t)))
+    return total - tail, total + tail
+```
 
 ### Recipe E: Fixed-Point Integer Scaling & Outward Interval Rounding
 When a branch-and-bound tree checks millions of boxes (too large for `Fraction`), scale all numbers by a fixed integer `BASE = 2**80` (or `10**18`):
 - Maintain explicit integer brackets `[lo, hi]` representing `[lo / BASE, hi / BASE]`.
 - Round **outward** on every operation:
-  - Multiplication lower bound: `(a_lo * b_lo) // BASE` (floor division in Python rounds toward $-\infty$).
-  - Multiplication upper bound: `-((-a_hi * b_hi) // BASE)` (exact ceiling division without floats!).
+  - Lower bounds use floor division, `p // BASE` (Python rounds toward $-\infty$). Upper bounds use exact ceiling division, `-((-p) // BASE)`.
+  - Multiplication must look at all four endpoint products. `a_lo * b_lo` and `a_hi * b_hi` are the extremes only when both intervals are nonnegative. For $[-1, 1] \cdot [-1, 1]$ both equal $1$ and the value $-1$ is lost.
+
+```python
+def mul_outward(a_lo, a_hi, b_lo, b_hi, base):
+    """Outward-rounded product of two independent base-scaled intervals."""
+    if base <= 0 or a_lo > a_hi or b_lo > b_hi:
+        raise ValueError("need base > 0 and ordered endpoints")
+    corners = (a_lo * b_lo, a_lo * b_hi, a_hi * b_lo, a_hi * b_hi)
+    return min(corners) // base, -((-max(corners)) // base)
+```
+
 - **CRITICAL UNIT-CONSISTENCY WARNING (Erdos #36 Catch):** Every additive error term added to a `BASE`-scaled integer bound MUST itself be multiplied by `BASE`! In December 2026, our Hostile Striker caught `ceil(18 * error)` instead of `ceil(18 * BASE * error)` on line 143 of an otherwise clean zero-float script. Always document units (`raw` vs `BASE`-scaled) in variable names (`margin_scaled`, `err_scaled`).
 
 ---

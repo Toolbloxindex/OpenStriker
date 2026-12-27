@@ -14,24 +14,51 @@ from __future__ import annotations
 from fractions import Fraction
 import json
 from pathlib import Path
+import re
 import sys
 from typing import List
+
+
+RATIONAL = re.compile(r"-?[0-9]+(?:/0*[1-9][0-9]*)?")
+
+
+def reject_inexact_token(token: str):
+    raise ValueError(f"Not an exact number: {token}. Use an integer or a string p/q")
+
+
+def reject_duplicate_keys(pairs):
+    data = dict(pairs)
+    if len(data) != len(pairs):
+        raise ValueError("Duplicate JSON key")
+    return data
+
+
+def parse_rational(item) -> Fraction:
+    # type() instead of isinstance(): bool is a subclass of int.
+    if type(item) is int or (type(item) is str and RATIONAL.fullmatch(item)):
+        return Fraction(item)
+    raise ValueError(f"Not an exact number: {item!r}. Use an integer or a string p/q")
 
 
 def parse_vec(raw: List[str], label: str) -> List[Fraction]:
     if not isinstance(raw, list) or not raw:
         raise ValueError(f"{label} must be a non-empty list of rational strings")
-    return [Fraction(str(item)) for item in raw]
+    return [parse_rational(item) for item in raw]
 
 
 def verify_certificate(cert_path: Path) -> Fraction:
-    data = json.loads(cert_path.read_text(encoding="utf-8"))
+    data = json.loads(
+        cert_path.read_text(encoding="utf-8"),
+        parse_float=reject_inexact_token,
+        parse_constant=reject_inexact_token,
+        object_pairs_hook=reject_duplicate_keys,
+    )
     A_raw = data["A"]
     b = parse_vec(data["b"], "b")
     c = parse_vec(data["c"], "c")
     x = parse_vec(data["primal_x"], "primal_x")
     y = parse_vec(data["dual_y"], "dual_y")
-    claimed = Fraction(str(data["claimed_optimum"]))
+    claimed = parse_rational(data["claimed_optimum"])
 
     m = len(b)
     n = len(c)

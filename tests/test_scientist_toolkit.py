@@ -93,6 +93,40 @@ class TestScientistToolkit(unittest.TestCase):
             with self.assertRaises(ValueError):
                 blind_ab_judge.decode_verdict(judge_dir, bad_verdict)
 
+    def test_lp_verifier_accepts_only_exact_unambiguous_json(self):
+        worked = ROOT / "examples" / "worked_lp_dual_certificate"
+        source = (worked / "certificate.json").read_text(encoding="utf-8")
+        inexact = "Not an exact number"
+        cases = [
+            ('"31/2"', '"31/2"', None),
+            ('"7"', "7", None),
+            ('"7"', '"14/2"', None),
+            ('"31/2"', "15.5000000000000001", inexact),
+            ('"7"', "7.0000000000000001", inexact),
+            ('"1/2"', "0.50000000000000001", inexact),
+            ('"7"', "7e0", inexact),
+            ('"0"', "-0.0", inexact),
+            ('"31/2"', "NaN", inexact),
+            ('"1"', "true", inexact),
+            ('"1/2"', '" 1/2"', inexact),
+            ('"7"', '"7e0"', inexact),
+            ('"1/2"', '"1/0"', inexact),
+            ('"c":', '"c": ["9"], "c":', "Duplicate JSON key"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "certificate.json"
+            for before, after, error in cases:
+                with self.subTest(replacement=after):
+                    self.assertIn(before, source)
+                    path.write_text(source.replace(before, after, 1), encoding="utf-8")
+                    proc = subprocess.run(
+                        [sys.executable, "-I", "-B", str(worked / "verify_dual.py"), str(path)],
+                        capture_output=True,
+                        text=True,
+                    )
+                    self.assertEqual(proc.returncode, 0 if error is None else 1, msg=proc.stdout + proc.stderr)
+                    self.assertIn(error or "VERIFIED EXACT OPTIMUM: 31/2", proc.stdout + proc.stderr)
+
     def test_worked_lp_dual_certificate_passes_preflight_and_mutations(self):
         worked = ROOT / "examples" / "worked_lp_dual_certificate"
         report = preflight_release.run_preflight(worked)
